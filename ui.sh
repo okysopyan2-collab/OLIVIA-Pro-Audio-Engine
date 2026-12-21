@@ -85,18 +85,8 @@ fun MixerTab(pL: Float, pR: Float) {
     var bass by remember { mutableFloatStateOf(0f) }; var virt by remember { mutableFloatStateOf(0f) }; var comp by remember { mutableFloatStateOf(40f) }; var gate by remember { mutableFloatStateOf(-40f) }; var pre by remember { mutableFloatStateOf(0f) }; var sub by remember { mutableFloatStateOf(0f) }; var master by remember { mutableFloatStateOf(0f) }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1.25f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            MetallicModuleBox("NOISE GATE & COMPRESSOR", Modifier.weight(1f).fillMaxWidth()) {
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    RotaryKnob3D("GATE THRESH", gate, -60f..0f, Color(0xFF00E676)) { gate = it }
-                    RotaryKnob3D("COMP RATIO", comp, 0f..100f, Color(0xFF00E5FF)) { comp = it }
-                }
-            }
-            MetallicModuleBox("STEREO & BASS ENHANCER", Modifier.weight(1f).fillMaxWidth()) {
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    RotaryKnob3D("BASS BOOST", bass, 0f..1000f, Color(0xFF00E676)) { bass = it; OliviaDspManager.setBass(it.toInt().toShort()) }
-                    RotaryKnob3D("WIDENER", virt, 0f..1000f, Color(0xFF00E5FF)) { virt = it; OliviaDspManager.setVirt(it.toInt().toShort()) }
-                }
-            }
+            MetallicModuleBox("NOISE GATE & COMPRESSOR", Modifier.weight(1f).fillMaxWidth()) { Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { RotaryKnob3D("GATE THRESH", gate, -60f..0f, Color(0xFF00E676)) { gate = it }; RotaryKnob3D("COMP RATIO", comp, 0f..100f, Color(0xFF00E5FF)) { comp = it } } }
+            MetallicModuleBox("STEREO & BASS ENHANCER", Modifier.weight(1f).fillMaxWidth()) { Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { RotaryKnob3D("BASS BOOST", bass, 0f..1000f, Color(0xFF00E676)) { bass = it; OliviaDspManager.setBass(it.toInt().toShort()) }; RotaryKnob3D("WIDENER", virt, 0f..1000f, Color(0xFF00E5FF)) { virt = it; OliviaDspManager.setVirt(it.toInt().toShort()) } } }
         }
         MetallicModuleBox("PRE-GAIN, SUB & MASTER OUT", Modifier.weight(1f).fillMaxHeight()) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -114,18 +104,10 @@ fun EqTab(spec: List<Float>) {
     val vals = remember { mutableStateListOf(*Array(31) { 0f }) }
     MetallicModuleBox("31-BAND GRAPHIC EQUALIZER & RTA SPECTRUM", Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                Button(onClick = { for (i in 0..30) { vals[i] = 0f; OliviaDspManager.setBand(i, 0f) } }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF37414B)), modifier = Modifier.height(24.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Text("FLAT RESET", fontSize = 9.sp, color = Color.White) }
-            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { Button(onClick = { for (i in 0..30) { vals[i] = 0f; OliviaDspManager.setBand(i, 0f) } }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF37414B)), modifier = Modifier.height(24.dp), contentPadding = PaddingValues(horizontal = 8.dp)) { Text("FLAT RESET", fontSize = 9.sp, color = Color.White) } }
             Spacer(Modifier.height(4.dp))
             LazyRow(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(31) { i ->
-                    Column(Modifier.width(44.dp).fillMaxHeight().background(Color(0xFF16191E), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF363D47), RoundedCornerShape(4.dp)).padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(Modifier.weight(1f).fillMaxSize(), horizontalArrangement = Arrangement.Center) {
-                            VuBar(spec[i], ""); VerticalFader3D(OliviaDspManager.labels[i], "${vals[i].toInt()}", vals[i], -15f..15f) { vals[i] = it; OliviaDspManager.setBand(i, it) }
-                        }
-                    }
-                }
+                items(31) { i -> Column(Modifier.width(44.dp).fillMaxHeight().background(Color(0xFF16191E), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF363D47), RoundedCornerShape(4.dp)).padding(3.dp), horizontalAlignment = Alignment.CenterHorizontally) { Row(Modifier.weight(1f).fillMaxSize(), horizontalArrangement = Arrangement.Center) { VuBar(spec[i], ""); VerticalFader3D(OliviaDspManager.labels[i], "${vals[i].toInt()}", vals[i], -15f..15f) { vals[i] = it; OliviaDspManager.setBand(i, it) } } } }
             }
         }
     }
@@ -133,3 +115,5 @@ fun EqTab(spec: List<Float>) {
 
 @Composable
 fun DlmsTab() {
+    val names = listOf("WAY 1: SUB", "WAY 2: LOW", "WAY 3: MID", "WAY 4: HIGH"); val g = remember { mutableStateListOf(0f, 0f, 0f, 0f) }
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
