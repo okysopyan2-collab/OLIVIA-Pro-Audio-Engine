@@ -6,7 +6,6 @@ import android.content.Intent
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -77,23 +76,8 @@ fun RotaryKnob3D(
             Canvas(Modifier.fillMaxSize()) {
                 val strokeW = 4.dp.toPx()
                 val radius = (size.minDimension - strokeW) / 2f
-                // Background track ring
-                drawArc(
-                    color = Color(0xFF121518),
-                    startAngle = 135f,
-                    sweepAngle = 270f,
-                    useCenter = false,
-                    style = Stroke(width = strokeW, cap = StrokeCap.Round)
-                )
-                // Active LED ring
-                drawArc(
-                    color = accentColor,
-                    startAngle = 135f,
-                    sweepAngle = 270f * norm,
-                    useCenter = false,
-                    style = Stroke(width = strokeW, cap = StrokeCap.Round)
-                )
-                // 3D Brushed Metal Cap
+                drawArc(Color(0xFF121518), 135f, 270f, false, style = Stroke(width = strokeW, cap = StrokeCap.Round))
+                drawArc(accentColor, 135f, 270f * norm, false, style = Stroke(width = strokeW, cap = StrokeCap.Round))
                 val capR = radius - 5.dp.toPx()
                 drawCircle(
                     brush = Brush.radialGradient(
@@ -104,16 +88,9 @@ fun RotaryKnob3D(
                     radius = capR
                 )
                 drawCircle(Color(0xFF171A1E), radius = capR, style = Stroke(width = 1.5.dp.toPx()))
-                // Indicator Notch
                 val angleRad = Math.toRadians((135.0 + 270.0 * norm))
-                val startPt = Offset(
-                    center.x + (capR * 0.35f * cos(angleRad)).toFloat(),
-                    center.y + (capR * 0.35f * sin(angleRad)).toFloat()
-                )
-                val endPt = Offset(
-                    center.x + (capR * 0.88f * cos(angleRad)).toFloat(),
-                    center.y + (capR * 0.88f * sin(angleRad)).toFloat()
-                )
+                val startPt = Offset(center.x + (capR * 0.35f * cos(angleRad)).toFloat(), center.y + (capR * 0.35f * sin(angleRad)).toFloat())
+                val endPt = Offset(center.x + (capR * 0.88f * cos(angleRad)).toFloat(), center.y + (capR * 0.88f * sin(angleRad)).toFloat())
                 drawLine(Color.White, startPt, endPt, strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
             }
         }
@@ -153,42 +130,23 @@ fun VerticalFader3D(
                 val topPad = 14.dp.toPx()
                 val botPad = 14.dp.toPx()
                 val travelH = (size.height - topPad - botPad).coerceAtLeast(10f)
-
-                // dB Scale Tick Marks
                 for (t in 0..10) {
                     val ty = topPad + (travelH * t / 10f)
                     val tickW = if (t == 5 || t == 0 || t == 10) 8.dp.toPx() else 4.dp.toPx()
                     drawLine(Color(0xFF78828E), Offset(2f, ty), Offset(2f + tickW, ty), 1.dp.toPx())
                     drawLine(Color(0xFF78828E), Offset(size.width - 2f - tickW, ty), Offset(size.width - 2f, ty), 1.dp.toPx())
                 }
-
-                // Recessed Dark Fader Slot
-                drawRoundRect(
-                    color = Color(0xFF0D1013),
-                    topLeft = Offset(center.x - trackW / 2f, topPad),
-                    size = Size(trackW, travelH),
-                    cornerRadius = CornerRadius(3.dp.toPx())
-                )
-
-                // 3D Metallic Fader Cap
+                drawRoundRect(Color(0xFF0D1013), Offset(center.x - trackW / 2f, topPad), Size(trackW, travelH), CornerRadius(3.dp.toPx()))
                 val capY = topPad + travelH * (1f - norm)
                 val capW = 26.dp.toPx()
                 val capH = 18.dp.toPx()
                 drawRoundRect(
-                    brush = Brush.verticalGradient(
-                        listOf(Color(0xFFCFD8DC), Color(0xFF78909C), Color(0xFF37474F), Color(0xFF90A4AE))
-                    ),
+                    brush = Brush.verticalGradient(listOf(Color(0xFFCFD8DC), Color(0xFF78909C), Color(0xFF37474F), Color(0xFF90A4AE))),
                     topLeft = Offset(center.x - capW / 2f, capY - capH / 2f),
                     size = Size(capW, capH),
                     cornerRadius = CornerRadius(3.dp.toPx())
                 )
-                // Center white line on fader cap
-                drawLine(
-                    Color.White,
-                    Offset(center.x - capW / 2f + 2f, capY),
-                    Offset(center.x + capW / 2f - 2f, capY),
-                    strokeWidth = 2.dp.toPx()
-                )
+                drawLine(Color.White, Offset(center.x - capW / 2f + 2f, capY), Offset(center.x + capW / 2f - 2f, capY), 2.dp.toPx())
             }
         }
         Text(valueText, color = Color(0xFF00E5FF), fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -200,21 +158,12 @@ fun VuBar(lv: Float, lbl: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxHeight()) {
         if (lbl.isNotEmpty()) Text(lbl, color = Color(0xFFB0BEC5), fontSize = 8.sp, fontWeight = FontWeight.Bold)
         Column(
-            Modifier
-                .width(11.dp)
-                .weight(1f)
-                .background(Color(0xFF0B0E11), RoundedCornerShape(2.dp))
-                .border(1.dp, Color(0xFF37414B), RoundedCornerShape(2.dp))
-                .padding(1.5.dp),
+            Modifier.width(11.dp).weight(1f).background(Color(0xFF0B0E11), RoundedCornerShape(2.dp)).border(1.dp, Color(0xFF37414B), RoundedCornerShape(2.dp)).padding(1.5.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Bottom)
         ) {
             val act = (lv * 16).toInt()
             for (i in 16 downTo 1) {
-                val c = when {
-                    i > 13 -> Color(0xFFFF1744)
-                    i > 10 -> Color(0xFFFFAB00)
-                    else -> Color(0xFF00E676)
-                }
+                val c = when { i > 13 -> Color(0xFFFF1744); i > 10 -> Color(0xFFFFAB00); else -> Color(0xFF00E676) }
                 Box(Modifier.fillMaxWidth().weight(1f).background(if (i <= act) c else c.copy(0.14f)))
             }
         }
@@ -231,3 +180,29 @@ fun MicTab() {
 
     MetallicModuleBox("KARAOKE LIVE MIC & VOCAL PROCESSOR", Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceAround) {
+            RotaryKnob3D("MIC GAIN", g, 10f..150f, Color(0xFF00E676)) { g = it; AudioEngineService.micGain = it / 50f }
+            RotaryKnob3D("VOCAL ECHO", echo, 0f..100f, Color(0xFF00E5FF)) { echo = it }
+            RotaryKnob3D("VOCAL TONE", tone, -12f..12f, Color(0xFFFFAB00)) { tone = it }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Button(
+                    onClick = {
+                        on = !on; AudioEngineService.micActive = on
+                        ctx.startService(Intent(ctx, AudioEngineService::class.java))
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = if (on) Color(0xFF00C853) else Color(0xFF37414B)),
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Text(if (on) "MIC LIVE: ON" else "AKTIFKAN MIC", color = if (on) Color.Black else Color.White, fontWeight = FontWeight.ExtraBold)
+                }
+                Spacer(Modifier.height(6.dp))
+                Text("Gunakan Headset/AUX", color = Color(0xFFFFAB00), fontSize = 9.sp)
+            }
+        }
+    }
+}
+
+@Composable
+fun PresetTab() {
+    val list = listOf(
+        "01: STUDIO FLAT" to FloatArray(31) { 0f },
