@@ -20,21 +20,18 @@ fun ProMixerTab(pL: Float, pR: Float) {
     var gThr by remember { mutableFloatStateOf(-35f) }; var gRat by remember { mutableFloatStateOf(4f) }; var gAtk by remember { mutableFloatStateOf(30f) }
     var cThr by remember { mutableFloatStateOf(-12f) }; var cRat by remember { mutableFloatStateOf(3f) }; var cAtk by remember { mutableFloatStateOf(25f) }; var cRel by remember { mutableFloatStateOf(50f) }; var cGain by remember { mutableFloatStateOf(2f) }
     var bass by remember { mutableFloatStateOf(0f) }; var wid by remember { mutableFloatStateOf(0f) }; var loud by remember { mutableFloatStateOf(3f) }; var bal by remember { mutableFloatStateOf(0f) }; var amb by remember { mutableFloatStateOf(2f) }
-    var subHarm by remember { mutableStateOf(true) }; var stExp by remember { mutableStateOf(true) }; var revOn by remember { mutableStateOf(true) }
+    var subHarm by remember { mutableStateOf(false) }; var stExp by remember { mutableStateOf(false) }; var revOn by remember { mutableStateOf(true) }
     var pre by remember { mutableFloatStateOf(0f) }; var sub by remember { mutableFloatStateOf(0f) }; var master by remember { mutableFloatStateOf(0f) }
 
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        Column(Modifier.weight(1.75f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.weight(1.65f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(Modifier.weight(1.1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 MetallicModuleBox("NOISE GATE / EXPANDER", Modifier.weight(0.85f).fillMaxHeight()) {
                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { RotaryKnob3D("THRESHOLD", gThr, -60f..0f, Color(0xFF00E676), 36.dp) { gThr = it }; RotaryKnob3D("RATIO", gRat, 1f..10f, Color(0xFF00E5FF), 36.dp) { gRat = it } }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                             RotaryKnob3D("ATK/REL", gAtk, 0f..100f, Color(0xFF00E676), 36.dp) { gAtk = it }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(Modifier.size(9.dp).background(Color(0xFFFF9100), CircleShape).border(1.dp, Color.White, CircleShape))
-                                Spacer(Modifier.height(2.dp)); Text("GATE CLOSED\n/ ACTIVE", color = Color(0xFFCBD5E1), fontSize = 6.sp, fontWeight = FontWeight.Bold, lineHeight = 7.sp)
-                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(9.dp).background(Color(0xFFFF9100), CircleShape).border(1.dp, Color.White, CircleShape)); Spacer(Modifier.height(2.dp)); Text("GATE CLOSED\n/ ACTIVE", color = Color(0xFFCBD5E1), fontSize = 5.8.sp, fontWeight = FontWeight.Bold, lineHeight = 6.8.sp) }
                         }
                     }
                 }
@@ -44,9 +41,7 @@ fun ProMixerTab(pL: Float, pR: Float) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                             RotaryKnob3D("RELEASE", cRel, 0f..100f, Color(0xFF00E676), 34.dp) { cRel = it }; RotaryKnob3D("MAKEUP", cGain, 0f..12f, Color(0xFF00E5FF), 34.dp) { cGain = it }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Row(Modifier.width(56.dp).height(8.dp).background(Color(0xFF080A0D)).padding(1.dp), horizontalArrangement = Arrangement.spacedBy(1.5.dp)) {
-                                    for (i in 1..8) Box(Modifier.weight(1f).fillMaxHeight().background(if (i <= (pL * 8).toInt() + 2) Color(0xFFFF3D00) else Color(0xFF2B140E)))
-                                }
+                                Row(Modifier.width(56.dp).height(8.dp).background(Color(0xFF080A0D)).padding(1.dp), horizontalArrangement = Arrangement.spacedBy(1.5.dp)) { for (i in 1..8) Box(Modifier.weight(1f).fillMaxHeight().background(if (i <= (pL * 8).toInt() + 2) Color(0xFFFF3D00) else Color(0xFF2B140E))) }
                                 Text("GAIN REDUCTION", color = Color(0xFF94A3B8), fontSize = 5.5.sp, fontWeight = FontWeight.Bold)
                                 Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(6.dp).background(Color(0xFFFF1744), CircleShape)); Spacer(Modifier.width(3.dp)); Text("LIMIT", color = Color.White, fontSize = 6.sp, fontWeight = FontWeight.Bold) }
                             }
@@ -57,30 +52,33 @@ fun ProMixerTab(pL: Float, pR: Float) {
             MetallicModuleBox("STEREO & ENHANCER", Modifier.weight(0.9f).fillMaxWidth()) {
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                        RotaryKnob3D("BASS BOOST", bass, 0f..1000f, Color(0xFF00E676), 36.dp) { bass = it; OliviaDspManager.setBass(it.toInt().toShort()) }
-                        RotaryKnob3D("WIDENER", wid, 0f..1000f, Color(0xFF00E5FF), 36.dp) { wid = it; OliviaDspManager.setVirt(it.toInt().toShort()) }
-                        RotaryKnob3D("LOUDNESS", loud, 0f..10f, Color(0xFF00E676), 36.dp) { loud = it }
-                        RotaryKnob3D("L/R BAL", bal, -50f..50f, Color(0xFF00E5FF), 36.dp) { bal = it }
-                        RotaryKnob3D("AMBIENCE", amb, 0f..10f, Color(0xFF00E676), 36.dp) { amb = it }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(Modifier.background(Color(0xFF061216), RoundedCornerShape(3.dp)).border(1.dp, Color(0xFF00838F), RoundedCornerShape(3.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) { Text("DSP ACTIVE", color = Color(0xFF00E5FF), fontSize = 6.5.sp, fontWeight = FontWeight.Bold) }
+                        RotaryKnob3D("BASS BOOST", bass, 0f..1000f, Color(0xFF00E676), 35.dp) { bass = it; OliviaDspManager.setBass(it.toInt().toShort()) }
+                        RotaryKnob3D("WIDENER", wid, 0f..1000f, Color(0xFF00E5FF), 35.dp) { wid = it; OliviaDspManager.setVirt(it.toInt().toShort()) }
+                        RotaryKnob3D("LOUDNESS", loud, 0f..10f, Color(0xFF00E676), 35.dp) { loud = it }
+                        RotaryKnob3D("L/R BAL", bal, -50f..50f, Color(0xFF00E5FF), 35.dp) { bal = it }
+                        RotaryKnob3D("AMBIENCE", amb, 0f..10f, Color(0xFF00E676), 35.dp) { amb = it }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            LedPushButton("BYPASS", OliviaDspManager.bypassed, Color(0xFFFF1744)) { OliviaDspManager.setBypass(!OliviaDspManager.bypassed) }
+                            Box(Modifier.background(Color(0xFF061216), RoundedCornerShape(3.dp)).border(1.dp, Color(0xFF00838F), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.5.dp)) { Text("ENGINE ACTIVE", color = Color(0xFF00E676), fontSize = 5.5.sp, fontWeight = FontWeight.Bold) }
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        LedPushButton("BASS SUB-HARMONIC", subHarm) { subHarm = !subHarm }
-                        LedPushButton("STEREO EXPAND", stExp, Color(0xFF00E5FF)) { stExp = !stExp }
-                        LedPushButton("REVERB ON", revOn) { revOn = !revOn }
+                        Row(Modifier.clickable { subHarm = !subHarm }, verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(7.dp).background(if (subHarm) Color(0xFF00E676) else Color(0xFF14171A), CircleShape).border(1.dp, Color.Gray, CircleShape)); Spacer(Modifier.width(4.dp)); Text("BASS SUB-HARMONIC", color = Color(0xFFCBD5E1), fontSize = 6.5.sp, fontWeight = FontWeight.Bold) }
+                        Row(Modifier.clickable { stExp = !stExp }, verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(7.dp).background(if (stExp) Color(0xFF00E5FF) else Color(0xFF14171A), CircleShape).border(1.dp, Color.Gray, CircleShape)); Spacer(Modifier.width(4.dp)); Text("STEREO EXPAND", color = Color(0xFFCBD5E1), fontSize = 6.5.sp, fontWeight = FontWeight.Bold) }
+                        Row(Modifier.clickable { revOn = !revOn }, verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(7.dp).background(if (revOn) Color(0xFF00E676) else Color(0xFF14171A), CircleShape).border(1.dp, Color.Gray, CircleShape)); Spacer(Modifier.width(4.dp)); Text("REVERB ON", color = Color(0xFFCBD5E1), fontSize = 6.5.sp, fontWeight = FontWeight.Bold) }
                     }
                 }
             }
         }
-        MetallicModuleBox("MASTER", Modifier.weight(0.85f).fillMaxHeight()) {
+        MetallicModuleBox("CHANNEL", Modifier.weight(0.68f).fillMaxHeight()) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 VerticalFader3D("PRE-GAIN", pre, -60f..12f) { pre = it; OliviaDspManager.setPreGain(it) }
                 VerticalFader3D("SUBWOOFER", sub, -60f..12f) { sub = it; OliviaDspManager.setWay(0, it) }
                 VuBar(pL, "L"); VuBar(pR, "R")
-                VerticalFader3D("MASTER OUT", master, -60f..12f) { master = it }
             }
+        }
+        MetallicModuleBox("MASTER OUT", Modifier.weight(0.32f).fillMaxHeight()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { VerticalFader3D("OUT", master, -60f..20f) { master = it } }
         }
     }
 }
@@ -102,13 +100,7 @@ fun ProEqTab(spec: List<Float>) {
                 }
             }
             LazyRow(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                items(31) { i ->
-                    Column(Modifier.width(46.dp).fillMaxHeight().background(Color(0xFF12151A), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF3E4652), RoundedCornerShape(4.dp)).padding(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(Modifier.weight(1f).fillMaxSize(), horizontalArrangement = Arrangement.Center) {
-                            VuBar(spec[i], ""); VerticalFader3D(OliviaDspManager.labels[i], vals[i], -15f..15f) { vals[i] = it; OliviaDspManager.setBand(i, it) }
-                        }
-                    }
-                }
+                items(31) { i -> Column(Modifier.width(46.dp).fillMaxHeight().background(Color(0xFF12151A), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF3E4652), RoundedCornerShape(4.dp)).padding(2.dp), horizontalAlignment = Alignment.CenterHorizontally) { Row(Modifier.weight(1f).fillMaxSize(), horizontalArrangement = Arrangement.Center) { VuBar(spec[i], ""); VerticalFader3D(OliviaDspManager.labels[i], vals[i], -15f..15f) { vals[i] = it; OliviaDspManager.setBand(i, it) } } } }
             }
         }
     }
