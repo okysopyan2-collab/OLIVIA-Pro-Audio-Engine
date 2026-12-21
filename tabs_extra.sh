@@ -4,6 +4,7 @@ package com.olivia.audioengine
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,44 +17,69 @@ import androidx.compose.ui.unit.*
 
 @Composable
 fun ProMixerTab(pL: Float, pR: Float) {
-    var gate by remember { mutableFloatStateOf(-45f) }; var ratio by remember { mutableFloatStateOf(40f) }; var atk by remember { mutableFloatStateOf(15f) }; var rel by remember { mutableFloatStateOf(60f) }
-    var bass by remember { mutableFloatStateOf(0f) }; var subP by remember { mutableFloatStateOf(30f) }; var wid by remember { mutableFloatStateOf(0f) }; var bal by remember { mutableFloatStateOf(0f) }
-    var softKnee by remember { mutableStateOf(true) }; var autoGain by remember { mutableStateOf(true) }; var subOn by remember { mutableStateOf(true) }
+    var gThr by remember { mutableFloatStateOf(-35f) }; var gRat by remember { mutableFloatStateOf(4f) }; var gAtk by remember { mutableFloatStateOf(30f) }
+    var cThr by remember { mutableFloatStateOf(-12f) }; var cRat by remember { mutableFloatStateOf(3f) }; var cAtk by remember { mutableFloatStateOf(25f) }; var cRel by remember { mutableFloatStateOf(50f) }; var cGain by remember { mutableFloatStateOf(2f) }
+    var bass by remember { mutableFloatStateOf(0f) }; var wid by remember { mutableFloatStateOf(0f) }; var loud by remember { mutableFloatStateOf(3f) }; var bal by remember { mutableFloatStateOf(0f) }; var amb by remember { mutableFloatStateOf(2f) }
+    var subHarm by remember { mutableStateOf(true) }; var stExp by remember { mutableStateOf(true) }; var revOn by remember { mutableStateOf(true) }
     var pre by remember { mutableFloatStateOf(0f) }; var sub by remember { mutableFloatStateOf(0f) }; var master by remember { mutableFloatStateOf(0f) }
 
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        Column(Modifier.weight(1.65f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            MetallicModuleBox("NOISE GATE & DYNAMICS COMPRESSOR", Modifier.weight(1f).fillMaxWidth()) {
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    RotaryKnob3D("GATE THR", gate, -60f..0f, Color(0xFF00E676), 38.dp) { gate = it }
-                    RotaryKnob3D("RATIO", ratio, 0f..100f, Color(0xFF00E5FF), 38.dp) { ratio = it }
-                    RotaryKnob3D("ATTACK", atk, 0f..100f, Color(0xFF00E676), 38.dp) { atk = it }
-                    RotaryKnob3D("RELEASE", rel, 0f..100f, Color(0xFFFFAB00), 38.dp) { rel = it }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        CompressorGraphLcd(gate, ratio, Modifier.width(86.dp).height(52.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) { LedPushButton("KNEE", softKnee) { softKnee = !softKnee }; LedPushButton("AUTO", autoGain, Color(0xFF00E5FF)) { autoGain = !autoGain } }
+        Column(Modifier.weight(1.75f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.weight(1.1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                MetallicModuleBox("NOISE GATE / EXPANDER", Modifier.weight(0.85f).fillMaxHeight()) {
+                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { RotaryKnob3D("THRESHOLD", gThr, -60f..0f, Color(0xFF00E676), 36.dp) { gThr = it }; RotaryKnob3D("RATIO", gRat, 1f..10f, Color(0xFF00E5FF), 36.dp) { gRat = it } }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                            RotaryKnob3D("ATK/REL", gAtk, 0f..100f, Color(0xFF00E676), 36.dp) { gAtk = it }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(Modifier.size(9.dp).background(Color(0xFFFF9100), CircleShape).border(1.dp, Color.White, CircleShape))
+                                Spacer(Modifier.height(2.dp)); Text("GATE CLOSED\n/ ACTIVE", color = Color(0xFFCBD5E1), fontSize = 6.sp, fontWeight = FontWeight.Bold, lineHeight = 7.sp)
+                            }
+                        }
+                    }
+                }
+                MetallicModuleBox("COMPRESSOR & LIMITER", Modifier.weight(1.25f).fillMaxHeight()) {
+                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { RotaryKnob3D("THRESHOLD", cThr, -30f..10f, Color(0xFF00E676), 34.dp) { cThr = it }; RotaryKnob3D("RATIO", cRat, 1f..10f, Color(0xFF00E5FF), 34.dp) { cRat = it }; RotaryKnob3D("ATTACK", cAtk, 0f..100f, Color(0xFF00E676), 34.dp) { cAtk = it } }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                            RotaryKnob3D("RELEASE", cRel, 0f..100f, Color(0xFF00E676), 34.dp) { cRel = it }; RotaryKnob3D("MAKEUP", cGain, 0f..12f, Color(0xFF00E5FF), 34.dp) { cGain = it }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Row(Modifier.width(56.dp).height(8.dp).background(Color(0xFF080A0D)).padding(1.dp), horizontalArrangement = Arrangement.spacedBy(1.5.dp)) {
+                                    for (i in 1..8) Box(Modifier.weight(1f).fillMaxHeight().background(if (i <= (pL * 8).toInt() + 2) Color(0xFFFF3D00) else Color(0xFF2B140E)))
+                                }
+                                Text("GAIN REDUCTION", color = Color(0xFF94A3B8), fontSize = 5.5.sp, fontWeight = FontWeight.Bold)
+                                Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(6.dp).background(Color(0xFFFF1744), CircleShape)); Spacer(Modifier.width(3.dp)); Text("LIMIT", color = Color.White, fontSize = 6.sp, fontWeight = FontWeight.Bold) }
+                            }
+                        }
                     }
                 }
             }
-            MetallicModuleBox("STEREO WIDENER & SUBHARMONIC ENHANCER", Modifier.weight(1f).fillMaxWidth()) {
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    RotaryKnob3D("BASS BOOST", bass, 0f..1000f, Color(0xFF00E676), 40.dp) { bass = it; OliviaDspManager.setBass(it.toInt().toShort()) }
-                    RotaryKnob3D("SUB PUNCH", subP, 0f..100f, Color(0xFFFF1744), 40.dp) { subP = it }
-                    RotaryKnob3D("WIDENER", wid, 0f..1000f, Color(0xFF00E5FF), 40.dp) { wid = it; OliviaDspManager.setVirt(it.toInt().toShort()) }
-                    RotaryKnob3D("L/R BAL", bal, -50f..50f, Color(0xFF00E676), 40.dp) { bal = it }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        LedPushButton("SUB SYNTH", subOn, Color(0xFFFF1744)) { subOn = !subOn }
-                        Text("PHASE: 0°", color = Color(0xFF00E5FF), fontSize = 7.sp, fontWeight = FontWeight.Bold)
+            MetallicModuleBox("STEREO & ENHANCER", Modifier.weight(0.9f).fillMaxWidth()) {
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                        RotaryKnob3D("BASS BOOST", bass, 0f..1000f, Color(0xFF00E676), 36.dp) { bass = it; OliviaDspManager.setBass(it.toInt().toShort()) }
+                        RotaryKnob3D("WIDENER", wid, 0f..1000f, Color(0xFF00E5FF), 36.dp) { wid = it; OliviaDspManager.setVirt(it.toInt().toShort()) }
+                        RotaryKnob3D("LOUDNESS", loud, 0f..10f, Color(0xFF00E676), 36.dp) { loud = it }
+                        RotaryKnob3D("L/R BAL", bal, -50f..50f, Color(0xFF00E5FF), 36.dp) { bal = it }
+                        RotaryKnob3D("AMBIENCE", amb, 0f..10f, Color(0xFF00E676), 36.dp) { amb = it }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(Modifier.background(Color(0xFF061216), RoundedCornerShape(3.dp)).border(1.dp, Color(0xFF00838F), RoundedCornerShape(3.dp)).padding(horizontal = 6.dp, vertical = 2.dp)) { Text("DSP ACTIVE", color = Color(0xFF00E5FF), fontSize = 6.5.sp, fontWeight = FontWeight.Bold) }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        LedPushButton("BASS SUB-HARMONIC", subHarm) { subHarm = !subHarm }
+                        LedPushButton("STEREO EXPAND", stExp, Color(0xFF00E5FF)) { stExp = !stExp }
+                        LedPushButton("REVERB ON", revOn) { revOn = !revOn }
                     }
                 }
             }
         }
-        MetallicModuleBox("MASTER OUTPUTS", Modifier.weight(0.85f).fillMaxHeight()) {
+        MetallicModuleBox("MASTER", Modifier.weight(0.85f).fillMaxHeight()) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 VerticalFader3D("PRE-GAIN", pre, -60f..12f) { pre = it; OliviaDspManager.setPreGain(it) }
-                VerticalFader3D("SUB LVL", sub, -60f..12f) { sub = it; OliviaDspManager.setWay(0, it) }
+                VerticalFader3D("SUBWOOFER", sub, -60f..12f) { sub = it; OliviaDspManager.setWay(0, it) }
                 VuBar(pL, "L"); VuBar(pR, "R")
-                VerticalFader3D("MASTER", master, -60f..12f) { master = it }
+                VerticalFader3D("MASTER OUT", master, -60f..12f) { master = it }
             }
         }
     }
@@ -61,31 +87,18 @@ fun ProMixerTab(pL: Float, pR: Float) {
 
 @Composable
 fun ProEqTab(spec: List<Float>) {
-    var peqMode by remember { mutableStateOf(false) }
-    val vals = remember { mutableStateListOf(*Array(31) { 0f }) }
-    var f1 by remember { mutableFloatStateOf(60f) }; var g1 by remember { mutableFloatStateOf(4f) }; var q1 by remember { mutableFloatStateOf(2.5f) }
-    var f2 by remember { mutableFloatStateOf(1200f) }; var g2 by remember { mutableFloatStateOf(-2f) }; var q2 by remember { mutableFloatStateOf(4.0f) }
-
+    var peqMode by remember { mutableStateOf(false) }; val vals = remember { mutableStateListOf(*Array(31) { 0f }) }; var f1 by remember { mutableFloatStateOf(60f) }; var g1 by remember { mutableFloatStateOf(4f) }; var q1 by remember { mutableFloatStateOf(2.5f) }
     MetallicModuleBox("HYBRID 31-BAND GRAPHIC EQ & 6-BAND PARAMETRIC EQ", Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(Modifier.fillMaxWidth().height(54.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Canvas(Modifier.weight(1.4f).fillMaxHeight().background(Color(0xFF061014), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF00838F), RoundedCornerShape(4.dp)).padding(4.dp)) {
-                    val w = size.width; val h = size.height; val mid = h / 2f
-                    drawLine(Color(0xFF163A45), Offset(0f, mid), Offset(w, mid), 1f)
-                    val p = Path().apply {
-                        moveTo(0f, mid - (vals[0] / 15f) * (mid * 0.8f))
-                        for (i in 1..30) lineTo(w * (i / 30f), mid - (vals[i] / 15f) * (mid * 0.8f))
-                    }
+                    val w = size.width; val h = size.height; val mid = h / 2f; drawLine(Color(0xFF163A45), Offset(0f, mid), Offset(w, mid), 1f)
+                    val p = Path().apply { moveTo(0f, mid - (vals[0] / 15f) * (mid * 0.8f)); for (i in 1..30) lineTo(w * (i / 30f), mid - (vals[i] / 15f) * (mid * 0.8f)) }
                     drawPath(p, Color(0xFF00E5FF), style = Stroke(2.dp.toPx()))
                 }
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    RotaryKnob3D("PEQ FREQ", f1, 20f..2000f, Color(0xFF00E5FF), 34.dp) { f1 = it }
-                    RotaryKnob3D("PEQ GAIN", g1, -15f..15f, Color(0xFF00E676), 34.dp) { g1 = it; OliviaDspManager.setBand(3, it) }
-                    RotaryKnob3D("Q-FACTOR", q1, 0.5f..10f, Color(0xFFFFAB00), 34.dp) { q1 = it }
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        LedPushButton("PEQ ON", peqMode) { peqMode = !peqMode }
-                        LedPushButton("FLAT", false, Color(0xFFFF1744)) { for (i in 0..30) { vals[i] = 0f; OliviaDspManager.setBand(i, 0f) } }
-                    }
+                    RotaryKnob3D("PEQ FREQ", f1, 20f..2000f, Color(0xFF00E5FF), 34.dp) { f1 = it }; RotaryKnob3D("PEQ GAIN", g1, -15f..15f, Color(0xFF00E676), 34.dp) { g1 = it; OliviaDspManager.setBand(3, it) }; RotaryKnob3D("Q-FACTOR", q1, 0.5f..10f, Color(0xFFFFAB00), 34.dp) { q1 = it }
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { LedPushButton("PEQ ON", peqMode) { peqMode = !peqMode }; LedPushButton("FLAT", false, Color(0xFFFF1744)) { for (i in 0..30) { vals[i] = 0f; OliviaDspManager.setBand(i, 0f) } } }
                 }
             }
             LazyRow(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -103,26 +116,11 @@ fun ProEqTab(spec: List<Float>) {
 
 @Composable
 fun ProDlmsTab() {
-    val names = listOf("WAY 1: SUB (20-80Hz)", "WAY 2: LOW (80-250Hz)", "WAY 3: MID (250-2.5k)", "WAY 4: HIGH (2.5k-20k)")
-    val colors = listOf(Color(0xFFFF1744), Color(0xFFFF9100), Color(0xFF00E676), Color(0xFF00E5FF))
-    val g = remember { mutableStateListOf(0f, 0f, 0f, 0f) }; val lim = remember { mutableStateListOf(-3f, -3f, -3f, -3f) }; val del = remember { mutableStateListOf(0f, 1.2f, 2.5f, 3.0f) }
-    val mutes = remember { mutableStateListOf(false, false, false, false) }
-
+    val names = listOf("WAY 1: SUB (20-80Hz)", "WAY 2: LOW (80-250Hz)", "WAY 3: MID (250-2.5k)", "WAY 4: HIGH (2.5k-20k)"); val colors = listOf(Color(0xFFFF1744), Color(0xFFFF9100), Color(0xFF00E676), Color(0xFF00E5FF)); val g = remember { mutableStateListOf(0f, 0f, 0f, 0f) }; val lim = remember { mutableStateListOf(-3f, -3f, -3f, -3f) }; val del = remember { mutableStateListOf(0f, 1.2f, 2.5f, 3.0f) }; val mutes = remember { mutableStateListOf(false, false, false, false) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Crossover4WayLcd(Modifier.fillMaxWidth().height(52.dp))
         Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            names.forEachIndexed { i, n ->
-                MetallicModuleBox(n, Modifier.weight(1f).fillMaxHeight()) {
-                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
-                            RotaryKnob3D("LIMITER", lim[i], -24f..0f, colors[i], 36.dp) { lim[i] = it }
-                            RotaryKnob3D("DELAY ms", del[i], 0f..20f, Color(0xFF00E5FF), 36.dp) { del[i] = it }
-                            LedPushButton(if (mutes[i]) "MUTED" else "ACTIVE", !mutes[i], colors[i]) { mutes[i] = !mutes[i]; OliviaDspManager.setWay(i, if (mutes[i]) -60f else g[i]) }
-                        }
-                        VerticalFader3D("GAIN", g[i], -60f..12f) { g[i] = it; if (!mutes[i]) OliviaDspManager.setWay(i, it) }
-                    }
-                }
-            }
+            names.forEachIndexed { i, n -> MetallicModuleBox(n, Modifier.weight(1f).fillMaxHeight()) { Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { Column(Modifier.fillMaxHeight(), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) { RotaryKnob3D("LIMITER", lim[i], -24f..0f, colors[i], 36.dp) { lim[i] = it }; RotaryKnob3D("DELAY ms", del[i], 0f..20f, Color(0xFF00E5FF), 36.dp) { del[i] = it }; LedPushButton(if (mutes[i]) "MUTED" else "ACTIVE", !mutes[i], colors[i]) { mutes[i] = !mutes[i]; OliviaDspManager.setWay(i, if (mutes[i]) -60f else g[i]) } }; VerticalFader3D("GAIN", g[i], -60f..12f) { g[i] = it; if (!mutes[i]) OliviaDspManager.setWay(i, it) } } } }
         }
     }
 }
