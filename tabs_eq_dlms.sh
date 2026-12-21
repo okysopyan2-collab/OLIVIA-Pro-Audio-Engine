@@ -1,7 +1,9 @@
 #!/bin/bash
 cat << 'EOF' > app/src/main/java/com/olivia/audioengine/OliviaEqDlmsTabs.kt
 package com.olivia.audioengine
+import android.graphics.Paint
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
@@ -9,24 +11,39 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
+import kotlin.math.sin
+
+@Composable
+fun LcdValueBox(text: String, color: Color = Color(0xFF00E5FF)) {
+    Box(Modifier.background(Color(0xFF061216), RoundedCornerShape(3.dp)).border(1.dp, Color(0xFF475569), RoundedCornerShape(3.dp)).padding(horizontal = 6.dp, vertical = 1.dp)) {
+        Text(text, color = color, fontSize = 6.5.sp, fontWeight = FontWeight.Bold)
+    }
+}
 
 @Composable
 fun RightMasterColumn(pL: Float, pR: Float) {
     var master by remember { mutableFloatStateOf(0f) }
-    MetallicModuleBox("MASTER", Modifier.width(88.dp).fillMaxHeight()) {
+    val scaleNums = listOf("15", "12", "9", "6", "3", "0", "-6", "-12", "-18", "-24", "-36", "-46", "-56")
+    MetallicModuleBox("MASTER", Modifier.width(86.dp).fillMaxHeight()) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(6.dp).background(Color(0xFFFF1744), CircleShape)); Spacer(Modifier.width(4.dp)); Text("CLIP", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Bold) }
-            Row(Modifier.weight(1.1f).padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { VuBar(pL, "L"); VuBar(pR, "R") }
+            Row(Modifier.weight(1.15f).padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                VuBar(pL, "L")
+                Column(Modifier.fillMaxHeight().padding(top = 10.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally) {
+                    scaleNums.forEach { Text(it, color = Color(0xFF94A3B8), fontSize = 5.sp, fontWeight = FontWeight.Bold) }
+                }
+                VuBar(pR, "R")
+            }
             Box(Modifier.fillMaxWidth().background(Color(0xFF061216), RoundedCornerShape(3.dp)).border(1.dp, Color(0xFF00838F), RoundedCornerShape(3.dp)).padding(vertical = 2.dp), contentAlignment = Alignment.Center) {
                 Text("96kHz / 32-bit\nGLOBAL ENGINE", color = Color(0xFF00E5FF), fontSize = 5.5.sp, fontWeight = FontWeight.Bold, lineHeight = 6.5.sp)
             }
-            Box(Modifier.weight(1.2f)) { VerticalFader3D("MASTER OUT", master, -60f..10f) { master = it } }
+            Box(Modifier.weight(1.15f)) { VerticalFader3D("MASTER OUT", master, -60f..10f) { master = it } }
         }
     }
 }
@@ -41,76 +58,60 @@ fun ProEqTab(spec: List<Float>, pL: Float = 0.5f, pR: Float = 0.5f) {
                 MetallicModuleBox("PARAMETRIC EQ (PEQ)", Modifier.weight(0.75f).fillMaxHeight()) {
                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) { RotaryKnob3D("FREQ (Hz)", freq, 20f..2000f, Color(0xFF00E5FF), 34.dp) { freq = it }; Text("${freq.toInt()}Hz", color = Color(0xFF00E5FF), fontSize = 6.5.sp) }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) { RotaryKnob3D("GAIN (dB)", gain, -15f..15f, Color(0xFFFFAB00), 34.dp) { gain = it; OliviaDspManager.setBand(10, it) }; Text("${String.format("%.1f", gain)}dB", color = Color(0xFF00E676), fontSize = 6.5.sp) }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) { RotaryKnob3D("FREQ (Hz)", freq, 20f..2000f, Color(0xFF00E5FF), 32.dp) { freq = it }; LcdValueBox("${freq.toInt()}Hz") }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) { RotaryKnob3D("GAIN (dB)", gain, -15f..15f, Color(0xFFFFAB00), 32.dp) { gain = it; OliviaDspManager.setBand(10, it) }; LcdValueBox("${if (gain >= 0) "+" else ""}${String.format("%.1f", gain)}dB", Color(0xFF00E676)) }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) { RotaryKnob3D("Q-FACTOR", qVal, 0.5f..10f, Color(0xFF00E676), 34.dp) { qVal = it }; Text(String.format("%.1f", qVal), color = Color.White, fontSize = 6.5.sp) }
-                            LedPushButton(if (isPeq) "PEQ/GEQ" else "GEQ ONLY", isPeq, Color(0xFF00E5FF)) { isPeq = !isPeq }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) { RotaryKnob3D("Q-FACTOR", qVal, 0.5f..10f, Color(0xFF00E676), 32.dp) { qVal = it }; LcdValueBox(String.format("%.1f", qVal), Color.White) }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("MODE:", color = Color(0xFFCBD5E1), fontSize = 6.sp, fontWeight = FontWeight.Bold); LedPushButton(if (isPeq) "PEQ / GEQ" else "GEQ", isPeq, Color(0xFF00E5FF)) { isPeq = !isPeq } }
                         }
                     }
                 }
-                MetallicModuleBox("PARAMETRIC EQ - 6 BAND PEQ ACTIVE", Modifier.weight(1.35f).fillMaxHeight()) {
+                MetallicModuleBox("PARAMETRIC EQ - 6 BAND PEQ ACTIVE", Modifier.weight(1.4f).fillMaxHeight()) {
                     Canvas(Modifier.fillMaxSize().background(Color(0xFF071318), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF00838F), RoundedCornerShape(4.dp)).padding(6.dp)) {
-                        val w = size.width; val h = size.height; val mid = h * 0.52f
-                        for (i in 1..6) drawLine(Color(0xFF122C36), Offset(w * i / 7f, 0f), Offset(w * i / 7f, h), 1f)
-                        drawLine(Color(0xFF1D4654), Offset(0f, mid), Offset(w, mid), 1.5f)
-                        val pts = listOf(Offset(w * 0.12f, mid + 8f), Offset(w * 0.28f, mid - 22f), Offset(w * 0.45f, mid - 28f - gain), Offset(w * 0.60f, mid - 12f), Offset(w * 0.75f, mid + 14f), Offset(w * 0.90f, mid - 24f))
-                        val path = Path().apply { moveTo(0f, mid + 12f); pts.forEach { lineTo(it.x, it.y) }; lineTo(w, mid - 26f) }
+                        val w = size.width - 22.dp.toPx(); val h = size.height - 10.dp.toPx(); val mid = h * 0.5f
+                        for (i in 1..7) drawLine(Color(0xFF102832), Offset(w * i / 8f, 0f), Offset(w * i / 8f, h), 1f)
+                        for (j in 0..4) drawLine(Color(0xFF102832), Offset(0f, h * j / 4f), Offset(w, h * j / 4f), 1f)
+                        // RTA Background Silhouette
+                        val rta = Path().apply { moveTo(0f, h); for (x in 0..40) { val px = w * (x / 40f); val py = mid + 14f + sin(x * 0.7f) * 12f; lineTo(px, py) }; lineTo(w, h); close() }
+                        drawPath(rta, Color(0xFF385A66).copy(0.35f))
+                        // 6-Band Curve & Nodes
+                        val pts = listOf(Offset(w * 0.12f, mid + 6f), Offset(w * 0.28f, mid - 20f), Offset(w * 0.45f, mid - 26f - gain * 0.8f), Offset(w * 0.60f, mid - 10f), Offset(w * 0.75f, mid + 12f), Offset(w * 0.90f, mid - 22f))
+                        val tags = listOf("#1: 40Hz", "#2: 120Hz", "#3: 420Hz", "#4: 1.2kHz", "#5: 3.5kHz", "#6: 12kHz")
+                        val path = Path().apply { moveTo(0f, mid + 10f); pts.forEach { lineTo(it.x, it.y) }; lineTo(w, mid - 24f) }
                         drawPath(path, Brush.horizontalGradient(listOf(Color(0xFFFFAB00), Color(0xFF00E5FF))), style = Stroke(2.2.dp.toPx()))
-                        pts.forEachIndexed { idx, pt -> drawCircle(Color(0xFF071318), 7.dp.toPx(), pt); drawCircle(if (idx < 3) Color(0xFFFFAB00) else Color(0xFF00E5FF), 7.dp.toPx(), pt, style = Stroke(1.5.dp.toPx())) }
+                        val paint = Paint().apply { color = android.graphics.Color.WHITE; textSize = 18f; isAntiAlias = true; textAlign = Paint.Align.CENTER }
+                        pts.forEachIndexed { idx, pt ->
+                            val c = if (idx < 3) Color(0xFFFFAB00) else Color(0xFF00E5FF)
+                            drawCircle(Color(0xFF071318), 6.5.dp.toPx(), pt); drawCircle(c, 6.5.dp.toPx(), pt, style = Stroke(1.5.dp.toPx()))
+                            drawContext.canvas.nativeCanvas.drawText("${idx + 1}", pt.x, pt.y + 6f, paint)
+                            drawContext.canvas.nativeCanvas.drawText(tags[idx], pt.x, pt.y + (if (idx == 0 || idx == 4) 24f else -16f), paint.apply { textSize = 15f })
+                        }
                     }
                 }
             }
             MetallicModuleBox("31-BAND GRAPHIC EQ (GEQ)", Modifier.weight(0.95f).fillMaxWidth()) {
-                LazyRow(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    items(31) { i -> Column(Modifier.width(34.dp).fillMaxHeight().background(Color(0xFF12151A), RoundedCornerShape(3.dp)).border(0.8.dp, Color(0xFF3E4652), RoundedCornerShape(3.dp)).padding(1.dp), horizontalAlignment = Alignment.CenterHorizontally) { Row(Modifier.weight(1f).fillMaxSize(), horizontalArrangement = Arrangement.Center) { VuBar(spec[i], ""); VerticalFader3D(OliviaDspManager.labels[i], vals[i], -15f..15f) { vals[i] = it; OliviaDspManager.setBand(i, it) } } } }
-                }
-            }
-        }
-        RightMasterColumn(pL, pR)
-    }
-}
-
-@Composable
-fun ProDlmsTab(pL: Float = 0.5f, pR: Float = 0.5f) {
-    val names = listOf("SUB (20 - 80 Hz)", "LOW (80 - 250 Hz)", "MID (250 Hz - 2.5 kHz)", "HIGH (2.5k - 20 kHz)")
-    val colors = listOf(Color(0xFF00E5FF), Color(0xFF00E676), Color(0xFFFFAB00), Color(0xFFFF1744))
-    val g = remember { mutableStateListOf(-2.5f, 1.0f, 0.0f, -1.5f) }; val lim = remember { mutableStateListOf(50f, 60f, 55f, 45f) }; val del = remember { mutableStateListOf(0.0f, 1.2f, 0.8f, 0.4f) }
-    val mutes = remember { mutableStateListOf(false, false, false, false) }; val solos = remember { mutableStateListOf(false, false, false, false) }; val phases = remember { mutableStateListOf(false, false, false, false) }
-
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Box(Modifier.fillMaxWidth().height(64.dp).background(Color(0xFF071318), RoundedCornerShape(5.dp)).border(1.5.dp, Color(0xFF00838F), RoundedCornerShape(5.dp)).padding(4.dp)) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val w = size.width; val h = size.height; val topY = h * 0.25f
-                    val spans = listOf(0.05f to 0.32f, 0.22f to 0.55f, 0.45f to 0.78f, 0.68f to 0.96f)
-                    spans.forEachIndexed { idx, (s, e) ->
-                        val p = Path().apply { moveTo(w * s, h); cubicTo(w * (s + 0.06f), topY, w * (e - 0.06f), topY, w * e, h) }
-                        drawPath(p, colors[idx], style = Stroke(2.dp.toPx()))
-                    }
-                }
-                Text("4-WAY CROSSOVER ACTIVE / LINKWITZ-RILEY 24dB/OCT", color = Color(0xFFCBD5E1), fontSize = 6.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomCenter))
-            }
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                names.forEachIndexed { i, n ->
-                    MetallicModuleBox(n, Modifier.weight(1f).fillMaxHeight()) {
-                        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                RotaryKnob3D("FREQ", 50f, 20f..100f, colors[i], 28.dp) {}
-                                RotaryKnob3D("LIMIT", lim[i], 0f..100f, Color(0xFFFFAB00), 28.dp) { lim[i] = it }
-                                RotaryKnob3D("DELAY", del[i], 0f..10f, Color(0xFF00E5FF), 28.dp) { del[i] = it }
+                LazyRow(Modifier.fillMaxSize().background(Color(0xFF101318), RoundedCornerShape(4.dp)).padding(horizontal = 3.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    items(31) { i ->
+                        val norm = ((vals[i] + 15f) / 30f).coerceIn(0f, 1f)
+                        Column(Modifier.width(24.dp).fillMaxHeight().pointerInput(Unit) {
+                            detectDragGestures { c, d -> c.consume(); val n = (norm - d.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f); val v = -15f + n * 30f; vals[i] = v; OliviaDspManager.setBand(i, v) }
+                        }, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(OliviaDspManager.labels[i], color = Color(0xFFCBD5E1), fontSize = 5.5.sp, fontWeight = FontWeight.Bold)
+                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                // Embedded LED Spectrum inside fader track
+                                Column(Modifier.width(5.dp).fillMaxHeight().background(Color(0xFF06080A)).padding(0.5.dp), verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.Bottom)) {
+                                    val act = ((spec[i].coerceAtLeast(norm * 0.65f)) * 14).toInt()
+                                    for (led in 14 downTo 1) { val lc = when { led > 11 -> Color(0xFFFF1744); led > 8 -> Color(0xFFFFAB00); else -> Color(0xFF00E676) }; Box(Modifier.fillMaxWidth().weight(1f).background(if (led <= act) lc else lc.copy(0.15f))) }
+                                }
+                                // 3D Metallic Cap
+                                Canvas(Modifier.fillMaxSize()) {
+                                    val cy = size.height * (1f - norm); val cw = 18.dp.toPx(); val ch = 11.dp.toPx()
+                                    drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFF8FAFC), Color(0xFF64748B), Color(0xFF1E293B), Color(0xFFCBD5E1))), Offset(center.x - cw / 2f, cy - ch / 2f), Size(cw, ch), CornerRadius(2.dp.toPx()))
+                                    drawLine(Color.Black, Offset(center.x - cw / 2f + 2f, cy), Offset(center.x + cw / 2f - 2f, cy), 1.5.dp.toPx())
+                                }
                             }
-                            Text("+${String.format("%.1f", del[i])}ms", color = Color(0xFF00E5FF), fontSize = 6.5.sp, fontWeight = FontWeight.Bold)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                Box(Modifier.size(16.dp).background(if (mutes[i]) Color(0xFFFF1744) else Color(0xFF3A181D), CircleShape).border(1.dp, Color.White, CircleShape).clickable { mutes[i] = !mutes[i] }, contentAlignment = Alignment.Center) { Text("M", color = Color.White, fontSize = 6.5.sp, fontWeight = FontWeight.Bold) }
-                                Box(Modifier.size(16.dp).background(if (solos[i]) Color(0xFFFF9100) else Color(0xFF382612), CircleShape).border(1.dp, Color.White, CircleShape).clickable { solos[i] = !solos[i] }, contentAlignment = Alignment.Center) { Text("S", color = Color.White, fontSize = 6.5.sp, fontWeight = FontWeight.Bold) }
-                                Box(Modifier.size(16.dp).background(if (phases[i]) Color(0xFF00E5FF) else Color(0xFF102A33), CircleShape).border(1.dp, Color.White, CircleShape).clickable { phases[i] = !phases[i] }, contentAlignment = Alignment.Center) { Text("Ø", color = Color.White, fontSize = 6.5.sp, fontWeight = FontWeight.Bold) }
-                            }
-                            Row(Modifier.weight(1f).padding(vertical = 2.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                                VuBar(pL, ""); VerticalFader3D("GAIN", g[i], -60f..12f) { g[i] = it; if (!mutes[i]) OliviaDspManager.setWay(i, it) }; VuBar(pR, "")
-                            }
-                            Text("GAIN: ${String.format("%.1f", g[i])} dB", color = Color(0xFFE2E8F0), fontSize = 6.5.sp, fontWeight = FontWeight.Bold)
+                            Text(OliviaDspManager.labels[i], color = Color(0xFF94A3B8), fontSize = 5.5.sp)
                         }
                     }
                 }
