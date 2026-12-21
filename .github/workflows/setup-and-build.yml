@@ -9,19 +9,31 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Generate Project
-        run: bash generate.sh && bash ui.sh
-      - uses: actions/setup-java@v4
+      - name: Checkout Kode
+        uses: actions/checkout@v4
+
+      - name: Generate Struktur & Kode OLIVIA
+        run: |
+          chmod +x generate.sh engine.sh ui.sh
+          bash generate.sh
+          bash engine.sh
+          bash ui.sh
+
+      - name: Siapkan Java JDK 17
+        uses: actions/setup-java@v4
         with:
           java-version: '17'
           distribution: 'temurin'
-      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Siapkan Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Compile APK
+
+      - name: Kompilasi File APK
         run: gradle assembleDebug --stacktrace
-      - name: Upload APK
+
+      - name: Unggah Hasil APK
         uses: actions/upload-artifact@v4
         with:
           name: OLIVIA-Pro-Audio-Engine-APK
