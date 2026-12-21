@@ -67,15 +67,8 @@ fun OliviaApp() {
 
     Column(Modifier.fillMaxSize().background(bg)) {
         LedStrip((pL + pR) / 2f)
-        // Metallic Rack Header
-        Row(
-            Modifier.fillMaxWidth().height(50.dp)
-                .background(Brush.verticalGradient(listOf(Color(0xFF454C56), Color(0xFF24282E))))
-                .border(1.dp, Color(0xFF5C6570))
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        Row(Modifier.fillMaxWidth().height(50.dp).background(Brush.verticalGradient(listOf(Color(0xFF454C56), Color(0xFF24282E)))).border(1.dp, Color(0xFF5C6570)).padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.background(Color(0xFF1B1F24), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF687380), RoundedCornerShape(4.dp)).padding(horizontal = 10.dp, vertical = 3.dp)) {
                     Text("OLIVIA", color = Color(0xFFE0E6ED), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, letterSpacing = 2.sp)
@@ -83,47 +76,20 @@ fun OliviaApp() {
                 Spacer(Modifier.width(8.dp))
                 Text("PRO AUDIO ENGINE", color = Color(0xFF00E5FF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
-            // Cyan LCD Display
             Box(Modifier.background(Color(0xFF081418), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF00838F), RoundedCornerShape(4.dp)).padding(horizontal = 14.dp, vertical = 4.dp)) {
-                Text(
-                    if (bypass) "GLOBAL OUTPUT: BYPASSED" else "GLOBAL OUTPUT MIX (SESSION 0) • ACTIVE",
-                    color = if (bypass) Color(0xFFFFAB00) else Color(0xFF00E5FF),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text(if (bypass) "GLOBAL OUTPUT: BYPASSED" else "GLOBAL OUTPUT MIX (SESSION 0) • ACTIVE", color = if (bypass) Color(0xFFFFAB00) else Color(0xFF00E5FF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
-            Button(
-                onClick = { bypass = !bypass; OliviaDspManager.setBypass(bypass) },
-                colors = ButtonDefaults.buttonColors(containerColor = if (bypass) Color(0xFFD50000) else Color(0xFF323842)),
-                shape = RoundedCornerShape(4.dp),
-                modifier = Modifier.height(32.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp)
-            ) {
+            Button(onClick = { bypass = !bypass; OliviaDspManager.setBypass(bypass) }, colors = ButtonDefaults.buttonColors(containerColor = if (bypass) Color(0xFFD50000) else Color(0xFF323842)), shape = RoundedCornerShape(4.dp), modifier = Modifier.height(32.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
                 Text("GLOBAL BYPASS", fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
 
         Row(Modifier.weight(1f).fillMaxWidth().padding(6.dp)) {
             val tabs = listOf("MIXER", "EQ 31-BAND", "DLMS 4-WAY", "KARAOKE MIC", "PRESET")
-            Column(
-                Modifier.width(105.dp).fillMaxHeight()
-                    .background(Color(0xFF1E2227), RoundedCornerShape(8.dp))
-                    .border(1.dp, Color(0xFF49525D), RoundedCornerShape(8.dp))
-                    .padding(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+            Column(Modifier.width(105.dp).fillMaxHeight().background(Color(0xFF1E2227), RoundedCornerShape(8.dp)).border(1.dp, Color(0xFF49525D), RoundedCornerShape(8.dp)).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 tabs.forEachIndexed { i, t ->
                     val act = tab == i
-                    Box(
-                        Modifier.weight(1f).fillMaxWidth().shadow(4.dp, RoundedCornerShape(6.dp))
-                            .background(
-                                Brush.verticalGradient(if (act) listOf(Color(0xFF00E676), Color(0xFF00A152)) else listOf(Color(0xFF3B424B), Color(0xFF252A30))),
-                                RoundedCornerShape(6.dp)
-                            )
-                            .border(1.dp, if (act) Color(0xFFB9F6CA) else Color(0xFF5A6470), RoundedCornerShape(6.dp))
-                            .clickable { tab = i },
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(Modifier.weight(1f).fillMaxWidth().shadow(4.dp, RoundedCornerShape(6.dp)).background(Brush.verticalGradient(if (act) listOf(Color(0xFF00E676), Color(0xFF00A152)) else listOf(Color(0xFF3B424B), Color(0xFF252A30))), RoundedCornerShape(6.dp)).border(1.dp, if (act) Color(0xFFB9F6CA) else Color(0xFF5A6470), RoundedCornerShape(6.dp)).clickable { tab = i }, contentAlignment = Alignment.Center) {
                         Text(t, color = if (act) Color.Black else Color(0xFFE0E6ED), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
@@ -146,8 +112,7 @@ fun OliviaApp() {
 @Composable
 fun LedStrip(lv: Float) {
     val a = (0.4f + lv * 0.6f).coerceIn(0.4f, 1f)
-    Box(Modifier.fillMaxWidth().height(5.dp).background(Brush.horizontalGradient(
-        listOf(Color(0xFF00E5FF).copy(a), Color(0xFF00E676).copy(a), Color(0xFFFFAB00).copy(a), Color(0xFFFF1744).copy(a)))))
+    Box(Modifier.fillMaxWidth().height(5.dp).background(Brush.horizontalGradient(listOf(Color(0xFF00E5FF).copy(a), Color(0xFF00E676).copy(a), Color(0xFFFFAB00).copy(a), Color(0xFFFF1744).copy(a)))))
 }
 
 @Composable
@@ -179,9 +144,7 @@ fun MixerTab(pL: Float, pR: Float) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                 VerticalFader3D("PRE-GAIN", "${pre.toInt()}dB", pre, -12f..12f) { pre = it; OliviaDspManager.setPreGain(it) }
                 VerticalFader3D("SUBWOOFER", "${sub.toInt()}dB", sub, -15f..15f) { sub = it; OliviaDspManager.setWay(0, it) }
-                Row(Modifier.fillMaxHeight().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    VuBar(pL, "L"); VuBar(pR, "R")
-                }
+                Row(Modifier.fillMaxHeight().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) { VuBar(pL, "L"); VuBar(pR, "R") }
                 VerticalFader3D("MASTER", "${master.toInt()}dB", master, -30f..12f) { master = it }
             }
         }
@@ -191,3 +154,13 @@ fun MixerTab(pL: Float, pR: Float) {
 @Composable
 fun EqTab(spec: List<Float>) {
     val vals = remember { mutableStateListOf(*Array(31) { 0f }) }
+    MetallicModuleBox("31-BAND GRAPHIC EQUALIZER & RTA SPECTRUM", Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Button(onClick = { for (i in 0..30) { vals[i] = 0f; OliviaDspManager.setBand(i, 0f) } }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF37414B)), modifier = Modifier.height(24.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                    Text("FLAT RESET", fontSize = 9.sp, color = Color.White)
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            LazyRow(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(31) { i ->
