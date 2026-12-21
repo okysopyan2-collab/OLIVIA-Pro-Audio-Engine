@@ -116,3 +116,64 @@ fun KaraokeFullTab(pL: Float) {
                 }
             }
             MetallicModuleBox("VOCAL 3-BAND EQ & PITCH", Modifier.weight(0.85f).fillMaxWidth()) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    RotaryKnob3D("LOW", low, -12f..12f, Color(0xFF00E676), 40.dp) { low = it }
+                    RotaryKnob3D("MID", mid, -12f..12f, Color(0xFF00E676), 40.dp) { mid = it }
+                    RotaryKnob3D("HIGH", high, -12f..12f, Color(0xFF00E5FF), 40.dp) { high = it }
+                    RotaryKnob3D("PITCH", pitch, -12f..12f, Color(0xFFFFAB00), 40.dp) { pitch = it }
+                    RotaryKnob3D("COMP", comp, 0f..100f, Color(0xFF00E676), 40.dp) { comp = it }
+                }
+            }
+        }
+        MetallicModuleBox("LEVELS", Modifier.weight(0.75f).fillMaxHeight()) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                VerticalFader3D("MIC VOL", "${micVol.toInt()}dB", micVol, -30f..12f) { micVol = it }
+                VerticalFader3D("BGM", "${bgmVol.toInt()}dB", bgmVol, -30f..12f) { bgmVol = it }
+                VuBar(pL, "PEAK")
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxHeight()) {
+                    Box(Modifier.size(54.dp).shadow(6.dp, CircleShape).background(Brush.radialGradient(if (on) listOf(Color(0xFF69F0AE), Color(0xFF00C853)) else listOf(Color(0xFF4B5563), Color(0xFF1F2937))), CircleShape).border(2.dp, if (on) Color.White else Color(0xFF9CA3AF), CircleShape).clickable { on = !on; AudioEngineService.micActive = on; ctx.startService(Intent(ctx, AudioEngineService::class.java)) }, contentAlignment = Alignment.Center) {
+                        Text(if (on) "LIVE\nON" else "MIC\nOFF", color = if (on) Color.Black else Color.White, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 10.sp)
+                    }
+                    Text("MONITOR", color = Color(0xFF00E5FF), fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MixerTab(pL: Float, pR: Float) {
+    var bass by remember { mutableFloatStateOf(0f) }; var virt by remember { mutableFloatStateOf(0f) }; var comp by remember { mutableFloatStateOf(40f) }; var gate by remember { mutableFloatStateOf(-40f) }; var pre by remember { mutableFloatStateOf(0f) }; var sub by remember { mutableFloatStateOf(0f) }; var master by remember { mutableFloatStateOf(0f) }
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1.25f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            MetallicModuleBox("NOISE GATE & COMPRESSOR", Modifier.weight(1f).fillMaxWidth()) { Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { RotaryKnob3D("GATE", gate, -60f..0f, Color(0xFF00E676)) { gate = it }; RotaryKnob3D("COMP", comp, 0f..100f, Color(0xFF00E5FF)) { comp = it } } }
+            MetallicModuleBox("STEREO & BASS ENHANCER", Modifier.weight(1f).fillMaxWidth()) { Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { RotaryKnob3D("BASS", bass, 0f..1000f, Color(0xFF00E676)) { bass = it; OliviaDspManager.setBass(it.toInt().toShort()) }; RotaryKnob3D("WIDENER", virt, 0f..1000f, Color(0xFF00E5FF)) { virt = it; OliviaDspManager.setVirt(it.toInt().toShort()) } } }
+        }
+        MetallicModuleBox("PRE-GAIN, SUB & MASTER", Modifier.weight(1f).fillMaxHeight()) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) { VerticalFader3D("PRE", "${pre.toInt()}dB", pre, -12f..12f) { pre = it; OliviaDspManager.setPreGain(it) }; VerticalFader3D("SUB", "${sub.toInt()}dB", sub, -15f..15f) { sub = it; OliviaDspManager.setWay(0, it) }; VuBar(pL, "L"); VuBar(pR, "R"); VerticalFader3D("MASTER", "${master.toInt()}dB", master, -30f..12f) { master = it } }
+        }
+    }
+}
+
+@Composable
+fun EqTab(spec: List<Float>) {
+    val vals = remember { mutableStateListOf(*Array(31) { 0f }) }
+    MetallicModuleBox("31-BAND GRAPHIC EQ & RTA SPECTRUM", Modifier.fillMaxSize()) {
+        LazyRow(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            items(31) { i -> Column(Modifier.width(42.dp).fillMaxHeight().background(Color(0xFF14171C), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF3E4652), RoundedCornerShape(4.dp)).padding(2.dp), horizontalAlignment = Alignment.CenterHorizontally) { Row(Modifier.weight(1f).fillMaxSize(), horizontalArrangement = Arrangement.Center) { VuBar(spec[i], ""); VerticalFader3D(OliviaDspManager.labels[i], "${vals[i].toInt()}", vals[i], -15f..15f) { vals[i] = it; OliviaDspManager.setBand(i, it) } } } }
+        }
+    }
+}
+
+@Composable
+fun DlmsTab() {
+    val names = listOf("WAY 1: SUB", "WAY 2: LOW", "WAY 3: MID", "WAY 4: HIGH"); val g = remember { mutableStateListOf(0f, 0f, 0f, 0f) }
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp)) { names.forEachIndexed { i, n -> MetallicModuleBox(n, Modifier.weight(1f).fillMaxHeight()) { Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) { VerticalFader3D("OUT", "${g[i].toInt()}dB", g[i], -15f..15f) { g[i] = it; OliviaDspManager.setWay(i, it) } } } } }
+}
+
+@Composable
+fun PresetFullTab() {
+    val list = listOf("01: STUDIO FLAT" to FloatArray(31) { 0f }, "02: DEEP SUB BASS" to FloatArray(31) { if (it < 6) 8f else 0f }, "03: LIVE KARAOKE" to FloatArray(31) { if (it in 12..22) 4f else 1f }, "04: CAR 4-WAY" to FloatArray(31) { if (it < 5) 7f else if (it > 24) 5f else -1f })
+    MetallicModuleBox("FACTORY & USER PRESETS", Modifier.fillMaxSize()) { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { list.forEach { (n, c) -> Button(onClick = { for (i in 0..30) OliviaDspManager.setBand(i, c[i]) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2B323B)), modifier = Modifier.fillMaxWidth().height(36.dp)) { Text(n, color = Color(0xFF00E5FF), fontWeight = FontWeight.Bold) } } } }
+}
+EOF
