@@ -1,5 +1,18 @@
 #!/bin/bash
-cat << 'EOF' >> app/src/main/java/com/olivia/audioengine/MainActivity.kt
+cat << 'EOF' > app/src/main/java/com/olivia/audioengine/OliviaComponents.kt
+package com.olivia.audioengine
+
+import android.content.Intent
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.*
 
 @Composable
 fun MicTab() {
