@@ -22,9 +22,7 @@ object OliviaDspManager {
     fun init() {
         release()
         try {
-            val cfg = DynamicsProcessing.Config.Builder(
-                DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION, 2, true, 31, true, 4, true, 31, true
-            ).build()
+            val cfg = DynamicsProcessing.Config.Builder(DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION, 2, true, 31, true, 4, true, 31, true).build()
             dp = DynamicsProcessing(0, 0, cfg).apply {
                 enabled = !bypassed
                 for (i in 0..3) setWay(i, dlms[i])
@@ -59,28 +57,17 @@ object OliviaDspManager {
     }
 
     fun setPreGain(db: Float) { try { dp?.setInputGainAllChannelsTo(db) } catch (_: Exception) {} }
-    fun setBand(i: Int, db: Float) {
-        eq31[i] = db
-        try { dp?.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], db)) } catch (_: Exception) {}
-    }
+    fun setBand(i: Int, db: Float) { eq31[i] = db; try { dp?.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], db)) } catch (_: Exception) {} }
     fun setWay(w: Int, db: Float) {
-        dlms[w] = db
-        val cuts = floatArrayOf(80f, 250f, 2500f, 20000f)
-        try {
-            for (ch in 0..1) dp?.setMbcBandByChannelIndex(ch, w, DynamicsProcessing.MbcBand(true, cuts[w], -18f, 3f, 10f, 80f, -12f, 1f, -60f, 0f, db))
-        } catch (_: Exception) {}
+        dlms[w] = db; val cuts = floatArrayOf(80f, 250f, 2500f, 20000f)
+        try { for (ch in 0..1) dp?.setMbcBandByChannelIndex(ch, w, DynamicsProcessing.MbcBand(true, cuts[w], -18f, 3f, 10f, 80f, -12f, 1f, -60f, 0f, db)) } catch (_: Exception) {}
     }
     fun setBass(v: Short) { try { if (bass?.strengthSupported == true) bass?.setStrength(v) } catch (_: Exception) {} }
     fun setVirt(v: Short) { try { if (virt?.strengthSupported == true) virt?.setStrength(v) } catch (_: Exception) {} }
-    fun setBypass(b: Boolean) {
-        bypassed = b
-        try { dp?.enabled = !b; bass?.enabled = !b; virt?.enabled = !b } catch (_: Exception) {}
-    }
+    fun setBypass(b: Boolean) { bypassed = b; try { dp?.enabled = !b; bass?.enabled = !b; virt?.enabled = !b } catch (_: Exception) {} }
     fun release() {
-        try { vis?.release() } catch (_: Exception) {}
-        try { dp?.release() } catch (_: Exception) {}
-        try { bass?.release() } catch (_: Exception) {}
-        try { virt?.release() } catch (_: Exception) {}
+        try { vis?.release() } catch (_: Exception) {}; try { dp?.release() } catch (_: Exception) {}
+        try { bass?.release() } catch (_: Exception) {}; try { virt?.release() } catch (_: Exception) {}
     }
 }
 EOF
@@ -92,6 +79,7 @@ import android.app.*
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.*
+import android.media.audiofx.*
 import android.os.*
 import androidx.core.content.ContextCompat
 
@@ -99,8 +87,32 @@ class AudioEngineService : Service() {
     companion object {
         var micActive = false
         var micGain = 1.2f
+        var reverbSize = 50f
+        var echoDelay = 40f
+        var wetMix = 45f
+        var roomPreset = 0
+        private var envReverb: EnvironmentalReverb? = null
+        private var presetReverb: PresetReverb? = null
         private var thread: Thread? = null
+
+        fun updateVocalReverb() {
+            try {
+                envReverb?.apply {
+                    decayTime = (200 + (reverbSize * 35)).toInt().coerceIn(100, 4000)
+                    reverbDelay = (10 + (echoDelay * 0.9)).toInt().coerceIn(0, 100)
+                    reverbLevel = (-2000 + (wetMix * 20)).toInt().coerceIn(-9000, 0).toShort()
+                    roomLevel = (-1500 + (wetMix * 15)).toInt().coerceIn(-9000, 0).toShort()
+                    density = if (roomPreset == 0) 1000.toShort() else 650.toShort()
+                }
+                presetReverb?.preset = when (roomPreset) {
+                    0 -> PresetReverb.PRESET_LARGEHALL
+                    1 -> PresetReverb.PRESET_LARGEROOM
+                    else -> PresetReverb.PRESET_PLATE
+                }
+            } catch (_: Exception) {}
+        }
     }
+
     override fun onCreate() {
         super.onCreate()
         if (Build.VERSION.SDK_INT >= 26) {
@@ -109,15 +121,16 @@ class AudioEngineService : Service() {
             )
         }
         startForeground(101, Notification.Builder(this, "olivia_ch")
-            .setContentTitle("OLIVIA Pro Audio Engine")
-            .setContentText("Global Audio DSP (Session 0) Aktif")
+            .setContentTitle("OLIVIA Pro Audio Engine").setContentText("Global Audio DSP (Session 0) Aktif")
             .setSmallIcon(android.R.drawable.ic_media_play).build())
         OliviaDspManager.init()
     }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (micActive && (thread == null || thread?.isAlive == false)) startMic()
         return START_STICKY
     }
+
     private fun startMic() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
         thread = Thread {
@@ -128,6 +141,15 @@ class AudioEngineService : Service() {
                 .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(sr).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                 .setBufferSizeInBytes(sz).setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY).build()
+
+            try {
+                envReverb = EnvironmentalReverb(1, ply.audioSessionId).apply { enabled = true }
+                presetReverb = PresetReverb(1, ply.audioSessionId).apply { enabled = true }
+                ply.attachAuxEffect(envReverb!!.id)
+                ply.setAuxEffectSendLevel(1.0f)
+                updateVocalReverb()
+            } catch (_: Exception) {}
+
             val buf = ShortArray(sz / 2)
             try {
                 rec.startRecording(); ply.play()
@@ -139,10 +161,12 @@ class AudioEngineService : Service() {
                     }
                 }
             } catch (_: Exception) {} finally {
+                try { envReverb?.release(); presetReverb?.release() } catch (_: Exception) {}
                 try { rec.stop(); rec.release(); ply.stop(); ply.release() } catch (_: Exception) {}
             }
         }.apply { start() }
     }
+
     override fun onDestroy() { micActive = false; OliviaDspManager.release(); super.onDestroy() }
     override fun onBind(intent: Intent?): IBinder? = null
 }
