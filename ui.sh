@@ -92,10 +92,9 @@ fun OliviaApp() {
 
 @Composable
 fun LedStrip(lv: Float) {
-    val a = (0.6f + lv * 0.4f).coerceIn(0.6f, 1f)
-    Column {
-        Box(Modifier.fillMaxWidth().height(5.dp).background(Brush.horizontalGradient(listOf(Color(0xFF00E5FF).copy(a), Color(0xFF00E676).copy(a), Color(0xFFFFAB00).copy(a), Color(0xFFFF1744).copy(a)))))
-        Box(Modifier.fillMaxWidth().height(3.dp).background(Brush.horizontalGradient(listOf(Color(0xFF00E5FF).copy(a * 0.4f), Color(0xFF00E676).copy(a * 0.4f), Color(0xFFFFAB00).copy(a * 0.4f), Color(0xFFFF1744).copy(a * 0.4f)))))
+    val a = (0.75f + lv * 0.25f).coerceIn(0.75f, 1f)
+    Box(Modifier.fillMaxWidth().height(10.dp).background(Brush.horizontalGradient(listOf(Color(0xFF00E5FF).copy(a), Color(0xFF00E676).copy(a), Color(0xFFFFAB00).copy(a), Color(0xFFFF1744).copy(a)))), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.92f)))
     }
 }
 
