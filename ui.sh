@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
@@ -51,11 +52,11 @@ fun OliviaApp() {
         }
     }
 
-    val bg = Brush.verticalGradient(listOf(Color(0xFF2B3036), Color(0xFF1A1D21), Color(0xFF23272C)))
+    val bg = Brush.verticalGradient(listOf(Color(0xFF343A42), Color(0xFF1C2025), Color(0xFF282D34)))
     if (splash) {
         Column(Modifier.fillMaxSize().background(bg), horizontalAlignment = Alignment.CenterHorizontally) {
             LedStrip(0.9f); Spacer(Modifier.weight(1f))
-            Text("OLIVIA", fontSize = 46.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, letterSpacing = 6.sp)
+            Text("OLIVIA", fontSize = 48.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, letterSpacing = 8.sp)
             Text("PRO AUDIO ENGINE", fontSize = 15.sp, color = Color(0xFF00E5FF), letterSpacing = 4.sp)
             Spacer(Modifier.height(12.dp))
             Text("INITIALIZING GLOBAL DSP (SESSION 0)...", fontSize = 11.sp, color = Color(0xFF00E676))
@@ -66,36 +67,69 @@ fun OliviaApp() {
 
     Column(Modifier.fillMaxSize().background(bg)) {
         LedStrip((pL + pR) / 2f)
-        Row(Modifier.fillMaxWidth().height(46.dp).background(Color(0xFF181B1F)).padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        // Metallic Rack Header
+        Row(
+            Modifier.fillMaxWidth().height(50.dp)
+                .background(Brush.verticalGradient(listOf(Color(0xFF454C56), Color(0xFF24282E))))
+                .border(1.dp, Color(0xFF5C6570))
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("OLIVIA", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Spacer(Modifier.width(6.dp))
-                Text("PRO AUDIO ENGINE", color = Color(0xFF00E5FF), fontSize = 11.sp)
+                Box(Modifier.background(Color(0xFF1B1F24), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF687380), RoundedCornerShape(4.dp)).padding(horizontal = 10.dp, vertical = 3.dp)) {
+                    Text("OLIVIA", color = Color(0xFFE0E6ED), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, letterSpacing = 2.sp)
+                }
+                Spacer(Modifier.width(8.dp))
+                Text("PRO AUDIO ENGINE", color = Color(0xFF00E5FF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
-            Text(if (bypass) "BYPASSED" else "SESSION 0 • ACTIVE",
-                color = if (bypass) Color(0xFFFFAB00) else Color(0xFF00E676), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Button(onClick = { bypass = !bypass; OliviaDspManager.setBypass(bypass) },
-                colors = ButtonDefaults.buttonColors(containerColor = if (bypass) Color.Red else Color(0xFF2E353D)),
-                modifier = Modifier.height(30.dp), contentPadding = PaddingValues(horizontal = 10.dp)) {
-                Text("BYPASS", fontSize = 10.sp, color = Color.White)
+            // Cyan LCD Display
+            Box(Modifier.background(Color(0xFF081418), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF00838F), RoundedCornerShape(4.dp)).padding(horizontal = 14.dp, vertical = 4.dp)) {
+                Text(
+                    if (bypass) "GLOBAL OUTPUT: BYPASSED" else "GLOBAL OUTPUT MIX (SESSION 0) • ACTIVE",
+                    color = if (bypass) Color(0xFFFFAB00) else Color(0xFF00E5FF),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Button(
+                onClick = { bypass = !bypass; OliviaDspManager.setBypass(bypass) },
+                colors = ButtonDefaults.buttonColors(containerColor = if (bypass) Color(0xFFD50000) else Color(0xFF323842)),
+                shape = RoundedCornerShape(4.dp),
+                modifier = Modifier.height(32.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp)
+            ) {
+                Text("GLOBAL BYPASS", fontSize = 9.sp, color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
 
         Row(Modifier.weight(1f).fillMaxWidth().padding(6.dp)) {
             val tabs = listOf("MIXER", "EQ 31-BAND", "DLMS 4-WAY", "KARAOKE MIC", "PRESET")
-            Column(Modifier.width(105.dp).fillMaxHeight().background(Color(0xFF1C2024), RoundedCornerShape(8.dp)).padding(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                Modifier.width(105.dp).fillMaxHeight()
+                    .background(Color(0xFF1E2227), RoundedCornerShape(8.dp))
+                    .border(1.dp, Color(0xFF49525D), RoundedCornerShape(8.dp))
+                    .padding(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 tabs.forEachIndexed { i, t ->
                     val act = tab == i
-                    Box(Modifier.weight(1f).fillMaxWidth().background(if (act) Color(0xFF00C853) else Color(0xFF2C323B), RoundedCornerShape(6.dp))
-                        .clickable { tab = i }, contentAlignment = Alignment.Center) {
-                        Text(t, color = if (act) Color.Black else Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Box(
+                        Modifier.weight(1f).fillMaxWidth().shadow(4.dp, RoundedCornerShape(6.dp))
+                            .background(
+                                Brush.verticalGradient(if (act) listOf(Color(0xFF00E676), Color(0xFF00A152)) else listOf(Color(0xFF3B424B), Color(0xFF252A30))),
+                                RoundedCornerShape(6.dp)
+                            )
+                            .border(1.dp, if (act) Color(0xFFB9F6CA) else Color(0xFF5A6470), RoundedCornerShape(6.dp))
+                            .clickable { tab = i },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(t, color = if (act) Color.Black else Color(0xFFE0E6ED), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF1F2429), RoundedCornerShape(8.dp)).padding(8.dp)) {
+            Box(Modifier.weight(1f).fillMaxHeight()) {
                 when (tab) {
                     0 -> MixerTab(pL, pR)
                     1 -> EqTab(spec)
@@ -111,7 +145,7 @@ fun OliviaApp() {
 
 @Composable
 fun LedStrip(lv: Float) {
-    val a = (0.35f + lv * 0.65f).coerceIn(0.35f, 1f)
+    val a = (0.4f + lv * 0.6f).coerceIn(0.4f, 1f)
     Box(Modifier.fillMaxWidth().height(5.dp).background(Brush.horizontalGradient(
         listOf(Color(0xFF00E5FF).copy(a), Color(0xFF00E676).copy(a), Color(0xFFFFAB00).copy(a), Color(0xFFFF1744).copy(a)))))
 }
@@ -120,22 +154,35 @@ fun LedStrip(lv: Float) {
 fun MixerTab(pL: Float, pR: Float) {
     var bass by remember { mutableFloatStateOf(0f) }
     var virt by remember { mutableFloatStateOf(0f) }
+    var comp by remember { mutableFloatStateOf(40f) }
+    var gate by remember { mutableFloatStateOf(-40f) }
     var pre by remember { mutableFloatStateOf(0f) }
     var sub by remember { mutableFloatStateOf(0f) }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        ModuleBox("STEREO & ENHANCER", Modifier.weight(1.2f).fillMaxHeight()) {
-            Column {
-                Text("Bass Boost: ${(bass / 10).toInt()}%", color = Color.LightGray, fontSize = 11.sp)
-                Slider(bass, { bass = it; OliviaDspManager.setBass(it.toInt().toShort()) }, valueRange = 0f..1000f)
-                Text("Stereo Widener: ${(virt / 10).toInt()}%", color = Color.LightGray, fontSize = 11.sp)
-                Slider(virt, { virt = it; OliviaDspManager.setVirt(it.toInt().toShort()) }, valueRange = 0f..1000f)
+    var master by remember { mutableFloatStateOf(0f) }
+
+    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1.25f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            MetallicModuleBox("NOISE GATE & COMPRESSOR", Modifier.weight(1f).fillMaxWidth()) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    RotaryKnob3D("GATE THRESH", gate, -60f..0f, Color(0xFF00E676)) { gate = it }
+                    RotaryKnob3D("COMP RATIO", comp, 0f..100f, Color(0xFF00E5FF)) { comp = it }
+                }
+            }
+            MetallicModuleBox("STEREO & BASS ENHANCER", Modifier.weight(1f).fillMaxWidth()) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    RotaryKnob3D("BASS BOOST", bass, 0f..1000f, Color(0xFF00E676)) { bass = it; OliviaDspManager.setBass(it.toInt().toShort()) }
+                    RotaryKnob3D("WIDENER", virt, 0f..1000f, Color(0xFF00E5FF)) { virt = it; OliviaDspManager.setVirt(it.toInt().toShort()) }
+                }
             }
         }
-        ModuleBox("PRE-GAIN, SUB & VU METER", Modifier.weight(1f).fillMaxHeight()) {
+        MetallicModuleBox("PRE-GAIN, SUB & MASTER OUT", Modifier.weight(1f).fillMaxHeight()) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                FaderCol("PRE-GAIN", "${pre.toInt()}dB", pre, -12f..12f) { pre = it; OliviaDspManager.setPreGain(it) }
-                FaderCol("SUB", "${sub.toInt()}dB", sub, -15f..15f) { sub = it; OliviaDspManager.setWay(0, it) }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { VuBar(pL, "L"); VuBar(pR, "R") }
+                VerticalFader3D("PRE-GAIN", "${pre.toInt()}dB", pre, -12f..12f) { pre = it; OliviaDspManager.setPreGain(it) }
+                VerticalFader3D("SUBWOOFER", "${sub.toInt()}dB", sub, -15f..15f) { sub = it; OliviaDspManager.setWay(0, it) }
+                Row(Modifier.fillMaxHeight().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    VuBar(pL, "L"); VuBar(pR, "R")
+                }
+                VerticalFader3D("MASTER", "${master.toInt()}dB", master, -30f..12f) { master = it }
             }
         }
     }
@@ -144,43 +191,3 @@ fun MixerTab(pL: Float, pR: Float) {
 @Composable
 fun EqTab(spec: List<Float>) {
     val vals = remember { mutableStateListOf(*Array(31) { 0f }) }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("31-BAND GRAPHIC EQ & RTA LED", color = Color(0xFF00E5FF), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Button(onClick = { for (i in 0..30) { vals[i] = 0f; OliviaDspManager.setBand(i, 0f) } }, modifier = Modifier.height(26.dp)) {
-                Text("FLAT", fontSize = 10.sp)
-            }
-        }
-        LazyRow(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(31) { i ->
-                Column(Modifier.width(42.dp).fillMaxHeight().background(Color(0xFF16191D), RoundedCornerShape(4.dp)).padding(4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${vals[i].toInt()}", color = Color(0xFF00E676), fontSize = 9.sp)
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                        VuBar(spec[i], "")
-                        Slider(vals[i], { vals[i] = it; OliviaDspManager.setBand(i, it) }, valueRange = -15f..15f, modifier = Modifier.width(110.dp))
-                    }
-                    Text(OliviaDspManager.labels[i], color = Color.LightGray, fontSize = 8.sp)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun DlmsTab() {
-    val names = listOf("SUB (20-80Hz)", "LOW (80-250Hz)", "MID (250-2.5k)", "HIGH (2.5k-20k)")
-    val g = remember { mutableStateListOf(0f, 0f, 0f, 0f) }
-    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        names.forEachIndexed { i, n ->
-            ModuleBox(n, Modifier.weight(1f).fillMaxHeight()) {
-                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
-                    Text("${g[i].toInt()} dB", color = Color(0xFF00E5FF), fontWeight = FontWeight.Bold)
-                    Slider(g[i], { g[i] = it; OliviaDspManager.setWay(i, it) }, valueRange = -15f..15f)
-                    Text("LR 24dB/oct", color = Color(0xFF00E676), fontSize = 9.sp)
-                }
-            }
-        }
-    }
-}
-EOF
