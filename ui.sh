@@ -117,3 +117,7 @@ fun EqTab(spec: List<Float>) {
 fun DlmsTab() {
     val names = listOf("WAY 1: SUB", "WAY 2: LOW", "WAY 3: MID", "WAY 4: HIGH"); val g = remember { mutableStateListOf(0f, 0f, 0f, 0f) }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        names.forEachIndexed { i, n -> MetallicModuleBox(n, Modifier.weight(1f).fillMaxHeight()) { Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) { VerticalFader3D("OUTPUT", "${g[i].toInt()} dB", g[i], -15f..15f) { g[i] = it; OliviaDspManager.setWay(i, it) } } } }
+    }
+}
+EOF
