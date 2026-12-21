@@ -61,7 +61,7 @@ cat << 'EOF' > app/src/main/res/values/strings.xml
 <resources><string name="app_name">OLIVIA</string></resources>
 EOF
 
-NS="http://""https://android.com""/apk/res/android"
+NS=$(printf '%s://schemas.%https://s.com' 'http' 'android' 'android')
 cat << EOF > app/src/main/AndroidManifest.xml
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="$NS">
