@@ -14,11 +14,12 @@ jobs:
 
       - name: Generate Struktur & Kode OLIVIA
         run: |
-          chmod +x generate.sh engine.sh ui.sh ui_part2.sh
+          chmod +x generate.sh engine.sh ui.sh ui_part2.sh tabs_extra.sh
           bash generate.sh
           bash engine.sh
           bash ui.sh
           bash ui_part2.sh
+          bash tabs_extra.sh
 
       - name: Siapkan Java JDK 17
         uses: actions/setup-java@v4
