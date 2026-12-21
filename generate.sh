@@ -61,9 +61,10 @@ cat << 'EOF' > app/src/main/res/values/strings.xml
 <resources><string name="app_name">OLIVIA</string></resources>
 EOF
 
-cat << 'EOF' > app/src/main/AndroidManifest.xml
+NS="http://android.com"
+cat << EOF > app/src/main/AndroidManifest.xml
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://android.com">
+<manifest xmlns:android="$NS">
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
