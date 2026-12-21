@@ -149,3 +149,27 @@ fun LedPushButton(text: String, active: Boolean, activeColor: Color = Color(0xFF
 
 @Composable
 fun CompressorGraphLcd(thresh: Float, ratio: Float, mod: Modifier) {
+    Canvas(mod.background(Color(0xFF061014), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF00838F), RoundedCornerShape(4.dp)).padding(4.dp)) {
+        val w = size.width; val h = size.height
+        for (i in 1..3) { drawLine(Color(0xFF0F2933), Offset(w * i / 4f, 0f), Offset(w * i / 4f, h), 1f); drawLine(Color(0xFF0F2933), Offset(0f, h * i / 4f), Offset(w, h * i / 4f), 1f) }
+        val kx = ((thresh + 60f) / 60f).coerceIn(0.1f, 0.9f) * w; val ky = h - kx * (h / w)
+        val path = Path().apply { moveTo(0f, h); lineTo(kx, ky); val slope = 1f - (ratio / 120f).coerceIn(0.1f, 0.85f); lineTo(w, ky - (w - kx) * (h / w) * slope) }
+        drawPath(path, Color(0xFF00E676), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+        drawCircle(Color(0xFF00E5FF), 3.dp.toPx(), Offset(kx, ky))
+    }
+}
+
+@Composable
+fun Crossover4WayLcd(mod: Modifier) {
+    Canvas(mod.background(Color(0xFF061014), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF00838F), RoundedCornerShape(4.dp)).padding(4.dp)) {
+        val w = size.width; val h = size.height; val midY = h * 0.35f
+        for (i in 1..4) drawLine(Color(0xFF0F2933), Offset(w * i / 5f, 0f), Offset(w * i / 5f, h), 1f)
+        val colors = listOf(Color(0xFFFF1744), Color(0xFFFF9100), Color(0xFF00E676), Color(0xFF00E5FF))
+        val spans = listOf(0f to 0.28f, 0.2f to 0.52f, 0.44f to 0.78f, 0.7f to 1f)
+        spans.forEachIndexed { idx, (s, e) ->
+            val p = Path().apply { moveTo(w * s, h); cubicTo(w * (s + 0.05f), midY, w * (e - 0.05f), midY, w * e, h) }
+            drawPath(p, colors[idx], style = Stroke(2.dp.toPx()))
+        }
+    }
+}
+EOF
