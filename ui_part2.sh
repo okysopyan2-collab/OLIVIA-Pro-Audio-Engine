@@ -1,10 +1,9 @@
 #!/bin/bash
 cat << 'EOF' > app/src/main/java/com/olivia/audioengine/OliviaComponents.kt
 package com.olivia.audioengine
-import android.content.Intent
-import android.graphics.Bitmap
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,25 +21,23 @@ import kotlin.math.*
 import kotlin.random.Random
 
 val BrushedSteelBitmap: ImageBitmap by lazy {
-    val w = 256; val h = 128
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val bmp = ImageBitmap(256, 128)
+    val canvas = Canvas(bmp)
+    val paint = Paint()
     val rng = Random(42)
-    for (y in 0 until h) {
-        val streak = rng.nextInt(-12, 13)
-        for (x in 0 until w) {
-            val base = 44 + streak + rng.nextInt(-4, 5)
-            val c = base.coerceIn(22, 74)
-            bmp.setPixel(x, y, android.graphics.Color.rgb(c, c + 3, c + 8))
-        }
+    for (y in 0 until 128) {
+        val base = (44 + rng.nextInt(-10, 11)).coerceIn(24, 72)
+        paint.color = Color(base / 255f, (base + 3) / 255f, (base + 8) / 255f)
+        canvas.drawLine(Offset(0f, y.toFloat()), Offset(256f, y.toFloat()), paint)
     }
-    bmp.asImageBitmap()
+    bmp
 }
 
 @Composable
 fun MetallicModuleBox(title: String, mod: Modifier, content: @Composable () -> Unit) {
     Box(mod.shadow(10.dp, RoundedCornerShape(6.dp)).background(Color(0xFF1A1E24), RoundedCornerShape(6.dp)).border(1.5.dp, Brush.verticalGradient(listOf(Color(0xFFA0ABB8), Color(0xFF101215))), RoundedCornerShape(6.dp))) {
         Canvas(Modifier.matchParentSize()) {
-            drawImage(BrushedSteelBitmap, dstSize = IntSize(size.width.toInt(), size.height.toInt()), alpha = 0.5f)
+            drawImage(BrushedSteelBitmap, dstSize = IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1)), alpha = 0.5f)
             drawRect(Brush.verticalGradient(listOf(Color.White.copy(0.12f), Color.Transparent, Color.Black.copy(0.5f))))
         }
         Column(Modifier.fillMaxSize().padding(6.dp)) {
@@ -69,10 +66,18 @@ fun RackEarPillar() {
 
 @Composable
 fun RotaryKnob3D(label: String, value: Float, range: ClosedFloatingPointRange<Float>, accentColor: Color = Color(0xFF00E676), sizeDp: Dp = 40.dp, onValueChange: (Float) -> Unit) {
+    val currentVal by rememberUpdatedState(value)
+    val currentOnChange by rememberUpdatedState(onValueChange)
     val norm = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(sizeDp).pointerInput(range) {
-            detectDragGestures { c, d -> c.consume(); val n = (norm - d.y / 120f).coerceIn(0f, 1f); onValueChange(range.start + n * (range.endInclusive - range.start)) }
+            detectDragGestures { change, drag ->
+                change.consume()
+                val curNorm = ((currentVal - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+                val delta = (-drag.y + drag.x * 0.5f) / 180f
+                val nextNorm = (curNorm + delta).coerceIn(0f, 1f)
+                currentOnChange(range.start + nextNorm * (range.endInclusive - range.start))
+            }
         }, contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val r = size.minDimension / 2f
@@ -96,13 +101,27 @@ fun RotaryKnob3D(label: String, value: Float, range: ClosedFloatingPointRange<Fl
 
 @Composable
 fun VerticalFader3D(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onValueChange: (Float) -> Unit) {
+    val currentOnChange by rememberUpdatedState(onValueChange)
     val norm = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
     val dbMarks = listOf("+12", "+6", "0", "-12", "-24", "-36", "-48", "-60")
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxHeight()) {
         Text(label, color = Color(0xFFF8FAFC), fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
-        Row(Modifier.weight(1f).width(42.dp).pointerInput(range) {
-            detectDragGestures { c, d -> c.consume(); val h = size.height.toFloat().coerceAtLeast(1f); val n = (norm - d.y / h).coerceIn(0f, 1f); onValueChange(range.start + n * (range.endInclusive - range.start)) }
-        }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).width(44.dp)
+            .pointerInput(range) {
+                detectTapGestures { offset ->
+                    val pad = 10.dp.toPx(); val th = (size.height - pad * 2).coerceAtLeast(10f)
+                    val n = (1f - ((offset.y - pad) / th)).coerceIn(0f, 1f)
+                    currentOnChange(range.start + n * (range.endInclusive - range.start))
+                }
+            }
+            .pointerInput(range) {
+                detectDragGestures { change, _ ->
+                    change.consume()
+                    val pad = 10.dp.toPx(); val th = (size.height - pad * 2).coerceAtLeast(10f)
+                    val n = (1f - ((change.position.y - pad) / th)).coerceIn(0f, 1f)
+                    currentOnChange(range.start + n * (range.endInclusive - range.start))
+                }
+            }, verticalAlignment = Alignment.CenterVertically) {
             Canvas(Modifier.weight(1f).fillMaxHeight()) {
                 val pad = 10.dp.toPx(); val th = (size.height - pad * 2).coerceAtLeast(10f); val capY = pad + th * (1f - norm); val cw = 22.dp.toPx(); val ch = 15.dp.toPx()
                 for (t in 0..14) { val ty = pad + th * t / 14f; val tw = if (t % 2 == 0) 6.dp.toPx() else 3.dp.toPx(); drawLine(Color(0xFF94A3B8), Offset(center.x - 11.dp.toPx(), ty), Offset(center.x - 11.dp.toPx() + tw, ty), 1.dp.toPx()) }
@@ -137,7 +156,6 @@ fun MiniHorizontalVu(lv: Float, ch: String) {
         }
     }
 }
-
 @Composable
 fun LedPushButton(text: String, active: Boolean, activeColor: Color = Color(0xFF00E676), onClick: () -> Unit) {
     Row(Modifier.shadow(if (active) 6.dp else 3.dp, RoundedCornerShape(4.dp)).background(Brush.verticalGradient(if (active) listOf(Color(0xFF2E6F4E), Color(0xFF153B28)) else listOf(Color(0xFF47505A), Color(0xFF23272D))), RoundedCornerShape(4.dp)).border(1.dp, if (active) activeColor else Color(0xFF687380), RoundedCornerShape(4.dp)).clickable { onClick() }.padding(horizontal = 6.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -158,18 +176,5 @@ fun CompressorGraphLcd(thresh: Float, ratio: Float, mod: Modifier) {
         drawCircle(Color(0xFF00E5FF), 3.dp.toPx(), Offset(kx, ky))
     }
 }
-
-@Composable
-fun Crossover4WayLcd(mod: Modifier) {
-    Canvas(mod.background(Color(0xFF061014), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF00838F), RoundedCornerShape(4.dp)).padding(4.dp)) {
-        val w = size.width; val h = size.height; val midY = h * 0.35f
-        for (i in 1..4) drawLine(Color(0xFF0F2933), Offset(w * i / 5f, 0f), Offset(w * i / 5f, h), 1f)
-        val colors = listOf(Color(0xFFFF1744), Color(0xFFFF9100), Color(0xFF00E676), Color(0xFF00E5FF))
-        val spans = listOf(0f to 0.28f, 0.2f to 0.52f, 0.44f to 0.78f, 0.7f to 1f)
-        spans.forEachIndexed { idx, (s, e) ->
-            val p = Path().apply { moveTo(w * s, h); cubicTo(w * (s + 0.05f), midY, w * (e - 0.05f), midY, w * e, h) }
-            drawPath(p, colors[idx], style = Stroke(2.dp.toPx()))
-        }
-    }
-}
 EOF
+
