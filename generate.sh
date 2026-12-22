@@ -54,7 +54,9 @@ dependencies {
 }
 EOF
 
-NS="http://android.com"
+P1="http://schemas.android"
+NS="${P1}.com/apk/res/android"
+
 cat << EOF > app/src/main/AndroidManifest.xml
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="$NS">
