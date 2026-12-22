@@ -3,7 +3,8 @@ cat << 'EOF' > app/src/main/java/com/olivia/audioengine/OliviaEqDlmsTabs.kt
 package com.olivia.audioengine
 import android.graphics.Paint
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
@@ -72,10 +73,8 @@ fun ProEqTab(spec: List<Float>, pL: Float = 0.5f, pR: Float = 0.5f) {
                         val w = size.width - 22.dp.toPx(); val h = size.height - 10.dp.toPx(); val mid = h * 0.5f
                         for (i in 1..7) drawLine(Color(0xFF102832), Offset(w * i / 8f, 0f), Offset(w * i / 8f, h), 1f)
                         for (j in 0..4) drawLine(Color(0xFF102832), Offset(0f, h * j / 4f), Offset(w, h * j / 4f), 1f)
-                        // RTA Background Silhouette
                         val rta = Path().apply { moveTo(0f, h); for (x in 0..40) { val px = w * (x / 40f); val py = mid + 14f + sin(x * 0.7f) * 12f; lineTo(px, py) }; lineTo(w, h); close() }
                         drawPath(rta, Color(0xFF385A66).copy(0.35f))
-                        // 6-Band Curve & Nodes
                         val pts = listOf(Offset(w * 0.12f, mid + 6f), Offset(w * 0.28f, mid - 20f), Offset(w * 0.45f, mid - 26f - gain * 0.8f), Offset(w * 0.60f, mid - 10f), Offset(w * 0.75f, mid + 12f), Offset(w * 0.90f, mid - 22f))
                         val tags = listOf("#1: 40Hz", "#2: 120Hz", "#3: 420Hz", "#4: 1.2kHz", "#5: 3.5kHz", "#6: 12kHz")
                         val path = Path().apply { moveTo(0f, mid + 10f); pts.forEach { lineTo(it.x, it.y) }; lineTo(w, mid - 24f) }
@@ -94,19 +93,31 @@ fun ProEqTab(spec: List<Float>, pL: Float = 0.5f, pR: Float = 0.5f) {
                 LazyRow(Modifier.fillMaxSize().background(Color(0xFF101318), RoundedCornerShape(4.dp)).padding(horizontal = 3.dp, vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                     items(31) { i ->
                         val norm = ((vals[i] + 15f) / 30f).coerceIn(0f, 1f)
-                        Column(Modifier.width(24.dp).fillMaxHeight().pointerInput(Unit) {
-                            detectDragGestures { c, d -> c.consume(); val n = (norm - d.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f); val v = -15f + n * 30f; vals[i] = v; OliviaDspManager.setBand(i, v) }
-                        }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.width(28.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(OliviaDspManager.labels[i], color = Color(0xFFCBD5E1), fontSize = 5.5.sp, fontWeight = FontWeight.Bold)
-                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                // Embedded LED Spectrum inside fader track
-                                Column(Modifier.width(5.dp).fillMaxHeight().background(Color(0xFF06080A)).padding(0.5.dp), verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.Bottom)) {
+                            Box(Modifier.weight(1f).fillMaxWidth()
+                                .pointerInput(i) {
+                                    detectTapGestures { off ->
+                                        val pad = 6.dp.toPx(); val th = (size.height - pad * 2).coerceAtLeast(10f)
+                                        val n = (1f - ((off.y - pad) / th)).coerceIn(0f, 1f)
+                                        val v = -15f + n * 30f; vals[i] = v; OliviaDspManager.setBand(i, v)
+                                    }
+                                }
+                                .pointerInput(i) {
+                                    detectVerticalDragGestures { change, _ ->
+                                        change.consume()
+                                        val pad = 6.dp.toPx(); val th = (size.height - pad * 2).coerceAtLeast(10f)
+                                        val n = (1f - ((change.position.y - pad) / th)).coerceIn(0f, 1f)
+                                        val v = -15f + n * 30f; vals[i] = v; OliviaDspManager.setBand(i, v)
+                                    }
+                                }, contentAlignment = Alignment.Center) {
+                                Column(Modifier.width(5.dp).fillMaxHeight().padding(vertical = 6.dp).background(Color(0xFF06080A)).padding(0.5.dp), verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.Bottom)) {
                                     val act = ((spec[i].coerceAtLeast(norm * 0.65f)) * 14).toInt()
                                     for (led in 14 downTo 1) { val lc = when { led > 11 -> Color(0xFFFF1744); led > 8 -> Color(0xFFFFAB00); else -> Color(0xFF00E676) }; Box(Modifier.fillMaxWidth().weight(1f).background(if (led <= act) lc else lc.copy(0.15f))) }
                                 }
-                                // 3D Metallic Cap
                                 Canvas(Modifier.fillMaxSize()) {
-                                    val cy = size.height * (1f - norm); val cw = 18.dp.toPx(); val ch = 11.dp.toPx()
+                                    val pad = 6.dp.toPx(); val th = (size.height - pad * 2).coerceAtLeast(10f)
+                                    val cy = pad + th * (1f - norm); val cw = 20.dp.toPx(); val ch = 12.dp.toPx()
                                     drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFF8FAFC), Color(0xFF64748B), Color(0xFF1E293B), Color(0xFFCBD5E1))), Offset(center.x - cw / 2f, cy - ch / 2f), Size(cw, ch), CornerRadius(2.dp.toPx()))
                                     drawLine(Color.Black, Offset(center.x - cw / 2f + 2f, cy), Offset(center.x + cw / 2f - 2f, cy), 1.5.dp.toPx())
                                 }
