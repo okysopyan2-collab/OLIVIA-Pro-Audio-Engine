@@ -1,7 +1,6 @@
 #!/bin/bash
 cat << 'EOF' > app/src/main/java/com/olivia/audioengine/OliviaComponents.kt
 package com.olivia.audioengine
-import android.graphics.Bitmap
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -22,25 +21,23 @@ import kotlin.math.*
 import kotlin.random.Random
 
 val BrushedSteelBitmap: ImageBitmap by lazy {
-    val w = 256; val h = 128
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val bmp = ImageBitmap(256, 128)
+    val canvas = Canvas(bmp)
+    val paint = Paint()
     val rng = Random(42)
-    for (y in 0 until h) {
-        val streak = rng.nextInt(-12, 13)
-        for (x in 0 until w) {
-            val base = 44 + streak + rng.nextInt(-4, 5)
-            val c = base.coerceIn(22, 74)
-            bmp.setPixel(x, y, android.graphics.Color.rgb(c, c + 3, c + 8))
-        }
+    for (y in 0 until 128) {
+        val base = (44 + rng.nextInt(-10, 11)).coerceIn(24, 72)
+        paint.color = Color(base / 255f, (base + 3) / 255f, (base + 8) / 255f)
+        canvas.drawLine(Offset(0f, y.toFloat()), Offset(256f, y.toFloat()), paint)
     }
-    bmp.asImageBitmap()
+    bmp
 }
 
 @Composable
 fun MetallicModuleBox(title: String, mod: Modifier, content: @Composable () -> Unit) {
     Box(mod.shadow(10.dp, RoundedCornerShape(6.dp)).background(Color(0xFF1A1E24), RoundedCornerShape(6.dp)).border(1.5.dp, Brush.verticalGradient(listOf(Color(0xFFA0ABB8), Color(0xFF101215))), RoundedCornerShape(6.dp))) {
         Canvas(Modifier.matchParentSize()) {
-            drawImage(BrushedSteelBitmap, dstSize = IntSize(size.width.toInt(), size.height.toInt()), alpha = 0.5f)
+            drawImage(BrushedSteelBitmap, dstSize = IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1)), alpha = 0.5f)
             drawRect(Brush.verticalGradient(listOf(Color.White.copy(0.12f), Color.Transparent, Color.Black.copy(0.5f))))
         }
         Column(Modifier.fillMaxSize().padding(6.dp)) {
@@ -112,8 +109,7 @@ fun VerticalFader3D(label: String, value: Float, range: ClosedFloatingPointRange
         Row(Modifier.weight(1f).width(44.dp)
             .pointerInput(range) {
                 detectTapGestures { offset ->
-                    val pad = 10.dp.toPx()
-                    val th = (size.height - pad * 2).coerceAtLeast(10f)
+                    val pad = 10.dp.toPx(); val th = (size.height - pad * 2).coerceAtLeast(10f)
                     val n = (1f - ((offset.y - pad) / th)).coerceIn(0f, 1f)
                     currentOnChange(range.start + n * (range.endInclusive - range.start))
                 }
@@ -121,8 +117,7 @@ fun VerticalFader3D(label: String, value: Float, range: ClosedFloatingPointRange
             .pointerInput(range) {
                 detectDragGestures { change, _ ->
                     change.consume()
-                    val pad = 10.dp.toPx()
-                    val th = (size.height - pad * 2).coerceAtLeast(10f)
+                    val pad = 10.dp.toPx(); val th = (size.height - pad * 2).coerceAtLeast(10f)
                     val n = (1f - ((change.position.y - pad) / th)).coerceIn(0f, 1f)
                     currentOnChange(range.start + n * (range.endInclusive - range.start))
                 }
