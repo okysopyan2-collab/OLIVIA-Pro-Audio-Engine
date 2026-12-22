@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -52,7 +53,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun OliviaApp() {
-    var splash by remember { mutableStateOf(true) }; var tab by remember { mutableIntStateOf(0) }; var bypass by remember { mutableStateOf(false) }; var ab by remember { mutableStateOf(false) }; var saved by remember { mutableStateOf(false) }; var pL by remember { mutableFloatStateOf(0f) }; var pR by remember { mutableFloatStateOf(0f) }; val spec = remember { mutableStateListOf(*Array(31) { 0f }) }
+    var splash by remember { mutableStateOf(true) }; var tab by remember { mutableIntStateOf(0) }; var ab by remember { mutableStateOf(false) }; var saved by remember { mutableStateOf(false) }; var pL by remember { mutableFloatStateOf(0f) }; var pR by remember { mutableFloatStateOf(0f) }; val spec = remember { mutableStateListOf(*Array(31) { 0f }) }
+    val stateHolder = rememberSaveableStateHolder()
     LaunchedEffect(Unit) { delay(1200); splash = false }
     LaunchedEffect(Unit) { while (true) { pL = OliviaDspManager.peakL; pR = OliviaDspManager.peakR; for (i in 0..30) spec[i] = OliviaDspManager.spectrum[i]; delay(33) } }
     val bg = Brush.verticalGradient(listOf(Color(0xFF565F6B), Color(0xFF23272D), Color(0xFF3E454E)))
@@ -83,7 +85,7 @@ fun OliviaApp() {
                 }
                 Row(Modifier.weight(1f).padding(horizontal = 8.dp).background(Color(0xFF061318), RoundedCornerShape(4.dp)).border(1.5.dp, Color(0xFF282D34), RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text(if (bypass) "GLOBAL OUTPUT: BYPASSED" else "GLOBAL OUTPUT MIX (SESSION 0) • 96kHz / 32-BIT • LDAC", color = if (bypass) Color(0xFFFFAB00) else Color(0xFF00E5FF), fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
+                        Text(if (OliviaDspManager.bypassed) "GLOBAL OUTPUT: BYPASSED" else "GLOBAL OUTPUT MIX (SESSION 0) • 96kHz / 32-BIT • LDAC", color = if (OliviaDspManager.bypassed) Color(0xFFFFAB00) else Color(0xFF00E5FF), fontSize = 7.5.sp, fontWeight = FontWeight.Bold)
                         Text("LATENCY: 4.8 ms • ENGINE ACTIVE", color = Color(0xFF00E676), fontSize = 6.5.sp, fontWeight = FontWeight.Bold)
                     }
                     Row(Modifier.width(44.dp).height(18.dp), horizontalArrangement = Arrangement.spacedBy(1.5.dp), verticalAlignment = Alignment.Bottom) {
@@ -93,7 +95,7 @@ fun OliviaApp() {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { MiniHorizontalVu(pL, "L"); MiniHorizontalVu(pR, "R") }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        RoundRackButton("BYPASS", bypass, Color(0xFFFF1744)) { bypass = !bypass; OliviaDspManager.setBypass(bypass) }
+                        RoundRackButton("BYPASS", OliviaDspManager.bypassed, Color(0xFFFF1744)) { OliviaDspManager.setBypass(!OliviaDspManager.bypassed) }
                         RoundRackButton("A/B", ab, Color(0xFF00E676)) { ab = !ab }
                         RoundRackButton("SAVE", saved, Color(0xFF00E5FF)) { saved = !saved }
                     }
@@ -110,7 +112,17 @@ fun OliviaApp() {
                     }
                 }
                 Spacer(Modifier.width(6.dp))
-                Box(Modifier.weight(1f).fillMaxHeight()) { when (tab) { 0 -> ProMixerTab(pL, pR); 1 -> ProEqTab(spec, pL, pR); 2 -> ProDlmsTab(pL, pR); 3 -> PresetFullTab(); 4 -> KaraokeFullTab(pL) } }
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    stateHolder.SaveableStateProvider(key = tab) {
+                        when (tab) {
+                            0 -> ProMixerTab(pL, pR)
+                            1 -> ProEqTab(spec, pL, pR)
+                            2 -> ProDlmsTab(pL, pR)
+                            3 -> PresetFullTab()
+                            4 -> KaraokeFullTab(pL)
+                        }
+                    }
+                }
             }
             LedStrip((pL + pR) / 2f)
         }
@@ -177,7 +189,27 @@ fun KaraokeFullTab(pL: Float) {
 
 @Composable
 fun PresetFullTab() {
-    val list = listOf("01: STUDIO FLAT" to FloatArray(31) { 0f }, "02: DEEP SUB BASS" to FloatArray(31) { if (it < 6) 8f else 0f }, "03: LIVE KARAOKE" to FloatArray(31) { if (it in 12..22) 4f else 1f }, "04: CAR 4-WAY" to FloatArray(31) { if (it < 5) 7f else if (it > 24) 5f else -1f })
-    MetallicModuleBox("FACTORY & USER PRESETS", Modifier.fillMaxSize()) { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { list.forEach { (n, c) -> Button(onClick = { for (i in 0..30) OliviaDspManager.setBand(i, c[i]) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2B323B)), modifier = Modifier.fillMaxWidth().height(36.dp)) { Text(n, color = Color(0xFF00E5FF), fontWeight = FontWeight.Bold) } } } }
+    val list = listOf(
+        "01: STUDIO FLAT" to FloatArray(31) { 0f },
+        "02: DEEP SUB BASS" to FloatArray(31) { if (it < 6) 8f else 0f },
+        "03: LIVE KARAOKE" to FloatArray(31) { if (it in 12..22) 4f else 1f },
+        "04: CAR 4-WAY" to FloatArray(31) { if (it < 5) 7f else if (it > 24) 5f else -1f }
+    )
+    MetallicModuleBox("FACTORY & USER PRESETS", Modifier.fillMaxSize()) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            list.forEach { (n, c) ->
+                Button(
+                    onClick = {
+                        for (i in 0..30) {
+                            OliviaDspManager.eq31[i] = c[i]
+                            OliviaDspManager.setBand(i, c[i])
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2B323B)),
+                    modifier = Modifier.fillMaxWidth().height(36.dp)
+                ) { Text(n, color = Color(0xFF00E5FF), fontWeight = FontWeight.Bold) }
+            }
+        }
+    }
 }
 EOF
