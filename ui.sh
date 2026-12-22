@@ -60,17 +60,17 @@ fun OliviaApp() {
     val bg = Brush.verticalGradient(listOf(Color(0xFF565F6B), Color(0xFF23272D), Color(0xFF3E454E)))
     if (splash) {
         Column(Modifier.fillMaxSize().background(bg), horizontalAlignment = Alignment.CenterHorizontally) {
-            LedStrip(0.95f); Spacer(Modifier.weight(1f))
+            CenterOutLedVu(0.95f, 0.95f); Spacer(Modifier.weight(1f))
             Text("OLIVIA", fontSize = 50.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, letterSpacing = 8.sp)
             Text("PRO AUDIO ENGINE • DSP-v3.0", fontSize = 14.sp, color = Color(0xFF00E5FF), letterSpacing = 3.sp)
             Spacer(Modifier.height(12.dp)); Text("INITIALIZING GLOBAL DSP ENGINE (SESSION 0)...", fontSize = 11.sp, color = Color(0xFF00E676))
-            Spacer(Modifier.weight(1f)); LedStrip(0.95f)
+            Spacer(Modifier.weight(1f)); CenterOutLedVu(0.95f, 0.95f)
         }; return
     }
     Row(Modifier.fillMaxSize().background(bg)) {
         RackEarPillar()
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            LedStrip((pL + pR) / 2f)
+            CenterOutLedVu(pL, pR)
             Row(Modifier.fillMaxWidth().height(54.dp).background(Brush.verticalGradient(listOf(Color(0xFFB8C2CE), Color(0xFF7D8794), Color(0xFF565F6B)))).border(1.dp, Color(0xFFE2E8F0)).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Box(Modifier.background(Brush.verticalGradient(listOf(Color(0xFFCBD5E1), Color(0xFF8C97A4))), RoundedCornerShape(4.dp)).border(1.2.dp, Color(0xFF333942), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 3.dp)) {
                     Column(Modifier.width(118.dp), verticalArrangement = Arrangement.SpaceBetween) {
@@ -124,9 +124,31 @@ fun OliviaApp() {
                     }
                 }
             }
-            LedStrip((pL + pR) / 2f)
+            CenterOutLedVu(pL, pR)
         }
         RackEarPillar()
+    }
+}
+
+@Composable
+fun CenterOutLedVu(pL: Float, pR: Float) {
+    val segs = 28
+    val actL = (pL * segs).toInt()
+    val actR = (pR * segs).toInt()
+    Row(Modifier.fillMaxWidth().height(11.dp).background(Color(0xFF070A0D)).border(0.8.dp, Color(0xFF334155)).padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (i in segs downTo 1) {
+                val c = when { i > 23 -> Color(0xFFFF1744); i > 18 -> Color(0xFFFFAB00); else -> Color(0xFF00E676) }
+                Box(Modifier.weight(1f).fillMaxHeight().background(if (i <= actL) c else c.copy(alpha = 0.14f), RoundedCornerShape(1.dp)))
+            }
+        }
+        Box(Modifier.padding(horizontal = 4.dp).width(3.dp).fillMaxHeight().background(Color.White, RoundedCornerShape(1.dp)))
+        Row(Modifier.weight(1f).fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (i in 1..segs) {
+                val c = when { i > 23 -> Color(0xFFFF1744); i > 18 -> Color(0xFFFFAB00); else -> Color(0xFF00E676) }
+                Box(Modifier.weight(1f).fillMaxHeight().background(if (i <= actR) c else c.copy(alpha = 0.14f), RoundedCornerShape(1.dp)))
+            }
+        }
     }
 }
 
@@ -137,14 +159,6 @@ fun RoundRackButton(lbl: String, active: Boolean, ledColor: Color, onClick: () -
         Spacer(Modifier.height(1.dp))
         Box(Modifier.size(16.dp).shadow(3.dp, CircleShape).background(Brush.radialGradient(listOf(Color(0xFFE2E8F0), Color(0xFF64748B), Color(0xFF1E293B))), CircleShape).border(1.dp, Color(0xFF0F172A), CircleShape))
         Text(lbl, color = Color(0xFF0F172A), fontSize = 5.sp, fontWeight = FontWeight.ExtraBold)
-    }
-}
-
-@Composable
-fun LedStrip(lv: Float) {
-    val a = (0.75f + lv * 0.25f).coerceIn(0.75f, 1f)
-    Box(Modifier.fillMaxWidth().height(10.dp).background(Brush.horizontalGradient(listOf(Color(0xFF00E5FF).copy(a), Color(0xFF00E676).copy(a), Color(0xFFFFAB00).copy(a), Color(0xFFFF1744).copy(a)))), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.92f)))
     }
 }
 
