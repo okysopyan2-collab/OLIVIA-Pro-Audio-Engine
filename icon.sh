@@ -5,11 +5,8 @@ python3 - << 'EOF'
 import os, math, random
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
-os.makedirs("app/src/main/res/mipmap-xxxhdpi", exist_ok=True)
-os.makedirs("app/src/main/res/mipmap-anydpi-v26", exist_ok=True)
-
 S = 512
-img = Image.new("RGBA", (S, S), (18, 20, 24, 255))
+img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
 draw = ImageDraw.Draw(img)
 
 # 1. Outer Metallic Bezel & Brushed Steel Plate
@@ -61,7 +58,6 @@ draw = ImageDraw.Draw(img)
 # 5. 3D Brushed Silver Rotary Knob
 draw.ellipse([cx-118, cy-112, cx+118, cy+124], fill=(10, 12, 15, 220))
 draw.ellipse([cx-114, cy-114, cx+114, cy+114], fill=(185, 195, 208, 255), outline=(245, 248, 252, 255), width=3)
-# Knurled teeth ring
 for t in range(36):
     a = math.radians(t * 10)
     draw.line([(cx + 98*math.cos(a), cy + 98*math.sin(a)), (cx + 112*math.cos(a), cy + 112*math.sin(a))], fill=(55, 62, 72, 255), width=4)
@@ -81,21 +77,9 @@ except:
 draw.text((256, 422), "OLIVIA", fill=(0, 229, 255, 180), font=font, anchor="mm")
 draw.text((256, 420), "OLIVIA", fill=(215, 225, 235, 255), font=font, anchor="mm")
 
-img.save("app/src/main/res/mipmap-xxxhdpi/ic_launcher.png")
-img.save("app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png")
+for folder, px in [("mipmap-mdpi", 48), ("mipmap-hdpi", 72), ("mipmap-xhdpi", 96), ("mipmap-xxhdpi", 144), ("mipmap-xxxhdpi", 192)]:
+    os.makedirs(f"app/src/main/res/{folder}", exist_ok=True)
+    resized = img.resize((px, px), Image.LANCZOS)
+    resized.save(f"app/src/main/res/{folder}/ic_launcher.png")
+    resized.save(f"app/src/main/res/{folder}/ic_launcher_round.png")
 EOF
-
-H="http://"
-S="schemas.android"
-C=".com"
-NS="${H}${S}${C}/apk/res/android"
-
-cat << EOF > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="$NS">
-    <background android:drawable="@mipmap/ic_launcher"/>
-    <foreground android:drawable="@mipmap/ic_launcher"/>
-</adaptive-icon>
-EOF
-
-cp app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
