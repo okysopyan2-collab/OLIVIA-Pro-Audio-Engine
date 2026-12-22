@@ -103,7 +103,7 @@ fun RotaryKnob3D(label: String, value: Float, range: ClosedFloatingPointRange<Fl
 fun VerticalFader3D(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onValueChange: (Float) -> Unit) {
     val currentOnChange by rememberUpdatedState(onValueChange)
     val norm = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
-    val dbMarks = listOf("+12", "+6", "0", "-12", "-24", "-36", "-48", "-60")
+    val dbMarks = listOf("+15", "+6", "0", "-12", "-24", "-36", "-48", "-60")
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxHeight()) {
         Text(label, color = Color(0xFFF8FAFC), fontSize = 7.sp, fontWeight = FontWeight.ExtraBold)
         Row(Modifier.weight(1f).width(44.dp)
@@ -156,6 +156,7 @@ fun MiniHorizontalVu(lv: Float, ch: String) {
         }
     }
 }
+
 @Composable
 fun LedPushButton(text: String, active: Boolean, activeColor: Color = Color(0xFF00E676), onClick: () -> Unit) {
     Row(Modifier.shadow(if (active) 6.dp else 3.dp, RoundedCornerShape(4.dp)).background(Brush.verticalGradient(if (active) listOf(Color(0xFF2E6F4E), Color(0xFF153B28)) else listOf(Color(0xFF47505A), Color(0xFF23272D))), RoundedCornerShape(4.dp)).border(1.dp, if (active) activeColor else Color(0xFF687380), RoundedCornerShape(4.dp)).clickable { onClick() }.padding(horizontal = 6.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -177,4 +178,3 @@ fun CompressorGraphLcd(thresh: Float, ratio: Float, mod: Modifier) {
     }
 }
 EOF
-
