@@ -38,10 +38,13 @@ object OliviaDspManager {
         try {
             val cfg = DynamicsProcessing.Config.Builder(
                 DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
-                2, true, 31, false, 0, true, 31, false
+                2, true, 31, false, 0, true, 31, true
             ).build()
             dp = DynamicsProcessing(0, 0, cfg).apply {
                 enabled = !bypassed
+                for (ch in 0..1) {
+                    setLimiterByChannelIndex(ch, DynamicsProcessing.Limiter(true, true, 0, 2.0f, 65.0f, 12.0f, -1.2f, 1.5f))
+                }
                 applyAllBands()
             }
         } catch (_: Exception) {}
@@ -73,47 +76,39 @@ object OliviaDspManager {
 
     private fun applyAllBands() {
         try {
-            // Gabungkan kenop BASS BOOST (0..1000 -> 0..6dB) dengan fader SUBWOOFER secara halus
-            val knobSub = (bassVal / 1000f) * 6.0f
-            val subBoost = (if (dlmsMute[0]) -40f else dlms[0].coerceIn(-60f, 15f)) + knobSub
-            val lowBoost = if (dlmsMute[1]) -40f else dlms[1].coerceIn(-60f, 15f)
+            val knobSub = (bassVal / 1000f) * 6.5f
+            val subBoost = (if (dlmsMute[0]) -45f else dlms[0].coerceIn(-60f, 15f)) + knobSub
+            val lowBoost = if (dlmsMute[1]) -45f else dlms[1].coerceIn(-60f, 15f)
 
-            // Cari dorongan positif tertinggi di seluruh spektrum untuk mencegah clipping 0dBFS
-            var highestBoost = 0f
-            if (subBoost > 0f) highestBoost = max(highestBoost, subBoost * 0.65f)
-            if (lowBoost > 0f) highestBoost = max(highestBoost, lowBoost * 0.60f)
-            for (i in 0..30) if (eq31[i] > 0f) highestBoost = max(highestBoost, eq31[i] * 0.75f)
-            if (preGainDb > 0f) highestBoost += preGainDb * 0.25f
+            // Pada 0 dB suara 100% penuh; saat dinaikkan memberi dorongan kuat dengan proteksi Limiter
+            val masterBoost = if (masterGainDb <= 0f) masterGainDb else (masterGainDb * 0.55f).coerceAtMost(8.5f)
+            val preBoost = (preGainDb * 0.35f).coerceIn(-20f, 5.0f)
 
-            // Zero-Clipping Master Ceiling: Pastikan sinyal puncak tidak pernah melewati +1.5dB
-            val masterAtten = if (masterGainDb <= 0f) masterGainDb else (masterGainDb * 0.15f).coerceAtMost(1.8f)
-            val dynamicFloor = -(highestBoost * 0.85f).coerceIn(0f, 14f) + masterAtten
+            val subCurve = floatArrayOf(-0.3f, 0.25f, 0.80f, 1.0f, 0.95f, 0.72f, 0.35f) // 20Hz..80Hz
+            val lowCurve = floatArrayOf(0.85f, 1.0f, 0.80f, 0.45f, 0.15f) // 100Hz..250Hz
 
-            // Kurva Sub & Low Empuk & Bulat (Potong sub-rumble <30Hz, fokus 45-100Hz)
-            val subCurve = floatArrayOf(-0.4f, 0.15f, 0.75f, 1.0f, 0.92f, 0.68f, 0.30f) // 20Hz..80Hz
-            val lowCurve = floatArrayOf(0.80f, 1.0f, 0.78f, 0.40f, 0.10f) // 100Hz..250Hz
+            val totalLowDrive = max(0f, subBoost * 0.6f + lowBoost * 0.5f)
+            val softCompensate = if (totalLowDrive > 4f) -((totalLowDrive - 4f) * 0.28f).coerceIn(0f, 4.0f) else 0f
 
             for (i in 0..30) {
                 val wayIdx = when { i <= 6 -> 0; i <= 11 -> 1; i <= 21 -> 2; else -> 3 }
                 val wayRaw = when (wayIdx) {
                     0 -> subBoost
                     1 -> lowBoost
-                    else -> if (dlmsMute[wayIdx]) -40f else dlms[wayIdx].coerceIn(-60f, 15f)
+                    else -> if (dlmsMute[wayIdx]) -45f else dlms[wayIdx].coerceIn(-60f, 15f)
                 }
 
                 val wayShaped = when {
-                    wayIdx == 0 && wayRaw > 0f -> wayRaw * subCurve[i] * 0.65f
-                    wayIdx == 1 && wayRaw > 0f -> wayRaw * lowCurve[i - 7] * 0.60f
-                    else -> wayRaw * 0.55f
+                    wayIdx == 0 && wayRaw > 0f -> wayRaw * subCurve[i] * 0.75f
+                    wayIdx == 1 && wayRaw > 0f -> wayRaw * lowCurve[i - 7] * 0.70f
+                    else -> wayRaw * 0.65f
                 }
 
-                // Bersihkan frekuensi kotak/mendengung (250Hz-400Hz) saat bass naik
-                val cleanMidDip = if (i in 11..13 && highestBoost > 2f) -(highestBoost * 0.22f).coerceIn(0f, 3.5f) else 0f
-                // Tambahkan kejernihan vokal & simbal (4kHz-16kHz) secara halus
-                val silkTreble = if (i in 23..29 && highestBoost > 2f) (highestBoost * 0.14f).coerceIn(0f, 2.2f) else 0f
+                val cleanMidDip = if (i in 11..13 && totalLowDrive > 3f) -(totalLowDrive * 0.18f).coerceIn(0f, 2.8f) else 0f
+                val silkTreble = if (i in 23..29 && totalLowDrive > 2f) (totalLowDrive * 0.15f).coerceIn(0f, 2.5f) else 0f
 
-                val preDb = (eq31[i] * 0.75f).coerceIn(-15f, 10f)
-                val postDb = (dynamicFloor + wayShaped + cleanMidDip + silkTreble).coerceIn(-60f, 2.0f)
+                val preDb = (eq31[i] * 0.85f).coerceIn(-15f, 12f)
+                val postDb = (masterBoost + preBoost + wayShaped + softCompensate + cleanMidDip + silkTreble).coerceIn(-60f, 11.5f)
 
                 dp?.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], preDb))
                 dp?.setPostEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], postDb))
