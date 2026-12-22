@@ -37,12 +37,13 @@ object OliviaDspManager {
     fun init() {
         release()
         try {
-            val cfg = DynamicsProcessing.Config.Builder(DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION, 2, true, 31, true, 4, true, 31, true).build()
+            val cfg = DynamicsProcessing.Config.Builder(
+                DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                2, true, 31, false, 0, true, 31, false
+            ).build()
             dp = DynamicsProcessing(0, 0, cfg).apply {
                 enabled = !bypassed
-                applyTotalGain()
-                for (i in 0..3) setWay(i, if (dlmsMute[i]) -60f else dlms[i])
-                for (i in 0..30) setBand(i, eq31[i])
+                applyAllBands()
             }
         } catch (_: Exception) {}
         try { bass = BassBoost(0, 0).apply { enabled = !bypassed; if (strengthSupported) setStrength(bassVal.toInt().toShort()) } } catch (_: Exception) {}
@@ -72,26 +73,24 @@ object OliviaDspManager {
         } catch (_: Exception) {}
     }
 
-    private fun applyTotalGain() {
-        val safeGain = (preGainDb * 0.3f + masterGainDb).coerceIn(-30f, 12f)
+    private fun applyAllBands() {
         try {
-            for (i in 0..30) dp?.setPostEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], safeGain))
+            val mGain = (preGainDb * 0.25f + masterGainDb).coerceIn(-30f, 12f)
+            for (i in 0..30) {
+                val wayIdx = when { i <= 6 -> 0; i <= 11 -> 1; i <= 21 -> 2; else -> 3 }
+                val wayDb = if (dlmsMute[wayIdx]) -30f else dlms[wayIdx].coerceIn(-30f, 12f)
+                val preDb = eq31[i].coerceIn(-15f, 12f)
+                val postDb = (mGain + wayDb * 0.5f).coerceIn(-35f, 12f)
+                dp?.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], preDb))
+                dp?.setPostEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], postDb))
+            }
         } catch (_: Exception) {}
     }
 
-    fun setPreGain(db: Float) { preGainDb = db; applyTotalGain() }
-    fun setMasterGain(db: Float) { masterGainDb = db; applyTotalGain() }
-    fun setBand(i: Int, db: Float) {
-        eq31[i] = db
-        val safeDb = db.coerceIn(-15f, 12f)
-        try { dp?.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], safeDb)) } catch (_: Exception) {}
-    }
-    fun setWay(w: Int, db: Float) {
-        if (!dlmsMute[w]) dlms[w] = db
-        val safeDb = db.coerceIn(-45f, 12f)
-        val cuts = floatArrayOf(80f, 250f, 2500f, 20000f)
-        try { for (ch in 0..1) dp?.setMbcBandByChannelIndex(ch, w, DynamicsProcessing.MbcBand(true, cuts[w], -18f, 3f, 10f, 80f, -12f, 1f, -60f, 0f, safeDb)) } catch (_: Exception) {}
-    }
+    fun setPreGain(db: Float) { preGainDb = db; applyAllBands() }
+    fun setMasterGain(db: Float) { masterGainDb = db; applyAllBands() }
+    fun setBand(i: Int, db: Float) { eq31[i] = db; applyAllBands() }
+    fun setWay(w: Int, db: Float) { if (!dlmsMute[w]) dlms[w] = db; applyAllBands() }
     fun setBass(v: Short) { bassVal = v.toFloat(); try { if (bass?.strengthSupported == true) bass?.setStrength(v) } catch (_: Exception) {} }
     fun setVirt(v: Short) { virtVal = v.toFloat(); try { if (virt?.strengthSupported == true) virt?.setStrength(v) } catch (_: Exception) {} }
     fun setBypass(b: Boolean) { bypassed = b; try { dp?.enabled = !b; bass?.enabled = !b; virt?.enabled = !b } catch (_: Exception) {} }
