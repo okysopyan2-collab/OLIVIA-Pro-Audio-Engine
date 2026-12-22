@@ -53,7 +53,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun OliviaApp() {
-    var splash by remember { mutableStateOf(true) }; var tab by remember { mutableIntStateOf(0) }; var ab by remember { mutableStateOf(false) }; var saved by remember { mutableStateOf(false) }; var pL by remember { mutableFloatStateOf(0f) }; var pR by remember { mutableFloatStateOf(0f) }; val spec = remember { mutableStateListOf(*Array(31) { 0f }) }
+    var splash by remember { mutableStateOf(true) }; var tab by remember { mutableIntStateOf(0) }; var ledVuOn by remember { mutableStateOf(true) }; var saved by remember { mutableStateOf(false) }; var pL by remember { mutableFloatStateOf(0f) }; var pR by remember { mutableFloatStateOf(0f) }; val spec = remember { mutableStateListOf(*Array(31) { 0f }) }
+    val ctx = LocalContext.current
     val stateHolder = rememberSaveableStateHolder()
     LaunchedEffect(Unit) { delay(1200); splash = false }
     LaunchedEffect(Unit) { while (true) { pL = OliviaDspManager.peakL; pR = OliviaDspManager.peakR; for (i in 0..30) spec[i] = OliviaDspManager.spectrum[i]; delay(33) } }
@@ -67,10 +68,12 @@ fun OliviaApp() {
             Spacer(Modifier.weight(1f)); CenterOutLedVu(0.95f, 0.95f)
         }; return
     }
+    val dispL = if (ledVuOn) pL else 0f
+    val dispR = if (ledVuOn) pR else 0f
     Row(Modifier.fillMaxSize().background(bg)) {
         RackEarPillar()
         Column(Modifier.weight(1f).fillMaxHeight()) {
-            CenterOutLedVu(pL, pR)
+            CenterOutLedVu(dispL, dispR)
             Row(Modifier.fillMaxWidth().height(54.dp).background(Brush.verticalGradient(listOf(Color(0xFFB8C2CE), Color(0xFF7D8794), Color(0xFF565F6B)))).border(1.dp, Color(0xFFE2E8F0)).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Box(Modifier.background(Brush.verticalGradient(listOf(Color(0xFFCBD5E1), Color(0xFF8C97A4))), RoundedCornerShape(4.dp)).border(1.2.dp, Color(0xFF333942), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 3.dp)) {
                     Column(Modifier.width(118.dp), verticalArrangement = Arrangement.SpaceBetween) {
@@ -95,8 +98,11 @@ fun OliviaApp() {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { MiniHorizontalVu(pL, "L"); MiniHorizontalVu(pR, "R") }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        RoundRackButton("BYPASS", OliviaDspManager.bypassed, Color(0xFFFF1744)) { OliviaDspManager.setBypass(!OliviaDspManager.bypassed) }
-                        RoundRackButton("A/B", ab, Color(0xFF00E676)) { ab = !ab }
+                        RoundRackButton("BYPASS", OliviaDspManager.bypassed, Color(0xFFFF1744)) {
+                            OliviaDspManager.setBypass(!OliviaDspManager.bypassed)
+                            try { ctx.startService(Intent(ctx, AudioEngineService::class.java)) } catch (_: Exception) {}
+                        }
+                        RoundRackButton("LED VU", ledVuOn, Color(0xFF00E676)) { ledVuOn = !ledVuOn }
                         RoundRackButton("SAVE", saved, Color(0xFF00E5FF)) { saved = !saved }
                     }
                 }
@@ -124,7 +130,7 @@ fun OliviaApp() {
                     }
                 }
             }
-            CenterOutLedVu(pL, pR)
+            CenterOutLedVu(dispL, dispR)
         }
         RackEarPillar()
     }
