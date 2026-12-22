@@ -2,6 +2,7 @@
 cat << 'EOF' > app/src/main/java/com/olivia/audioengine/OliviaDspManager.kt
 package com.olivia.audioengine
 import android.media.audiofx.*
+import androidx.compose.runtime.*
 import kotlin.math.*
 
 object OliviaDspManager {
@@ -9,22 +10,22 @@ object OliviaDspManager {
     private var bass: BassBoost? = null
     private var virt: Virtualizer? = null
     private var vis: Visualizer? = null
-    var bypassed = false
+    var bypassed by mutableStateOf(false)
 
-    var preGainDb = 0f
-    var masterGainDb = 0f
-    var bassVal = 0f
-    var virtVal = 0f
-    var gateThresh = -35f
-    var compRatio = 4f
-    val eq31 = FloatArray(31) { 0f }
-    val peqFreqs = floatArrayOf(40f, 120f, 420f, 1200f, 3500f, 12000f)
-    val peqGains = floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f)
-    val peqQs = floatArrayOf(1.5f, 1.8f, 1.8f, 2.0f, 2.2f, 1.6f)
-    val dlms = FloatArray(4) { 0f }
-    val dlmsLim = floatArrayOf(50f, 65f, 55f, 45f)
-    val dlmsDel = floatArrayOf(0f, 1.2f, 0.8f, 0.4f)
-    val dlmsMute = BooleanArray(4) { false }
+    var preGainDb by mutableFloatStateOf(0f)
+    var masterGainDb by mutableFloatStateOf(0f)
+    var bassVal by mutableFloatStateOf(0f)
+    var virtVal by mutableFloatStateOf(0f)
+    var gateThresh by mutableFloatStateOf(-35f)
+    var compRatio by mutableFloatStateOf(4f)
+    val eq31 = mutableStateListOf(*Array(31) { 0f })
+    val peqFreqs = mutableStateListOf(40f, 120f, 420f, 1200f, 3500f, 12000f)
+    val peqGains = mutableStateListOf(0f, 0f, 0f, 0f, 0f, 0f)
+    val peqQs = mutableStateListOf(1.5f, 1.8f, 1.8f, 2.0f, 2.2f, 1.6f)
+    val dlms = mutableStateListOf(0f, 0f, 0f, 0f)
+    val dlmsLim = mutableStateListOf(50f, 65f, 55f, 45f)
+    val dlmsDel = mutableStateListOf(0f, 1.2f, 0.8f, 0.4f)
+    val dlmsMute = mutableStateListOf(false, false, false, false)
 
     val spectrum = FloatArray(31) { 0f }
     var peakL = 0f
