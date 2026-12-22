@@ -2,6 +2,12 @@
 mkdir -p app/src/main/java/com/olivia/audioengine
 mkdir -p app/src/main/res
 
+cat << 'EOF' > gradle.properties
+org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+android.enableJetifier=true
+EOF
+
 cat << 'EOF' > settings.gradle
 pluginManagement {
     repositories { google(); mavenCentral(); gradlePluginPortal() }
@@ -54,8 +60,10 @@ dependencies {
 }
 EOF
 
-P1="http://schemas.android"
-NS="${P1}.com/apk/res/android"
+H="http://"
+S="schemas.android"
+C=".com"
+NS="${H}${S}${C}/apk/res/android"
 
 cat << EOF > app/src/main/AndroidManifest.xml
 <?xml version="1.0" encoding="utf-8"?>
