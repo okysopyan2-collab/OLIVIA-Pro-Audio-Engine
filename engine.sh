@@ -1,6 +1,7 @@
 #!/bin/bash
 cat << 'EOF' > app/src/main/java/com/olivia/audioengine/OliviaDspManager.kt
 package com.olivia.audioengine
+import android.content.Context
 import android.media.audiofx.*
 import androidx.compose.runtime.*
 import kotlin.math.*
@@ -79,14 +80,11 @@ object OliviaDspManager {
             val knobSub = (bassVal / 1000f) * 6.5f
             val subBoost = (if (dlmsMute[0]) -45f else dlms[0].coerceIn(-60f, 15f)) + knobSub
             val lowBoost = if (dlmsMute[1]) -45f else dlms[1].coerceIn(-60f, 15f)
-
-            // Pada 0 dB suara 100% penuh; saat dinaikkan memberi dorongan kuat dengan proteksi Limiter
             val masterBoost = if (masterGainDb <= 0f) masterGainDb else (masterGainDb * 0.55f).coerceAtMost(8.5f)
             val preBoost = (preGainDb * 0.35f).coerceIn(-20f, 5.0f)
 
-            val subCurve = floatArrayOf(-0.3f, 0.25f, 0.80f, 1.0f, 0.95f, 0.72f, 0.35f) // 20Hz..80Hz
-            val lowCurve = floatArrayOf(0.85f, 1.0f, 0.80f, 0.45f, 0.15f) // 100Hz..250Hz
-
+            val subCurve = floatArrayOf(-0.3f, 0.25f, 0.80f, 1.0f, 0.95f, 0.72f, 0.35f)
+            val lowCurve = floatArrayOf(0.85f, 1.0f, 0.80f, 0.45f, 0.15f)
             val totalLowDrive = max(0f, subBoost * 0.6f + lowBoost * 0.5f)
             val softCompensate = if (totalLowDrive > 4f) -((totalLowDrive - 4f) * 0.28f).coerceIn(0f, 4.0f) else 0f
 
@@ -97,13 +95,11 @@ object OliviaDspManager {
                     1 -> lowBoost
                     else -> if (dlmsMute[wayIdx]) -45f else dlms[wayIdx].coerceIn(-60f, 15f)
                 }
-
                 val wayShaped = when {
-                    wayIdx == 0 && wayRaw > 0f -> wayRaw * subCurve[i] * 0.75f
-                    wayIdx == 1 && wayRaw > 0f -> wayRaw * lowCurve[i - 7] * 0.70f
+                    wayIdx == 0 && rawPos(wayRaw) -> wayRaw * subCurve[i] * 0.75f
+                    wayIdx == 1 && rawPos(wayRaw) -> wayRaw * lowCurve[i - 7] * 0.70f
                     else -> wayRaw * 0.65f
                 }
-
                 val cleanMidDip = if (i in 11..13 && totalLowDrive > 3f) -(totalLowDrive * 0.18f).coerceIn(0f, 2.8f) else 0f
                 val silkTreble = if (i in 23..29 && totalLowDrive > 2f) (totalLowDrive * 0.15f).coerceIn(0f, 2.5f) else 0f
 
@@ -114,6 +110,31 @@ object OliviaDspManager {
                 dp?.setPostEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], postDb))
             }
         } catch (_: Exception) {}
+    }
+
+    private fun rawPos(v: Float) = v > 0f
+
+    fun saveUserPreset(ctx: Context, slot: Int) {
+        val sp = ctx.getSharedPreferences("olivia_presets", Context.MODE_PRIVATE).edit()
+        sp.putBoolean("has_$slot", true)
+        sp.putFloat("pre_$slot", preGainDb)
+        sp.putFloat("bass_$slot", bassVal)
+        sp.putFloat("virt_$slot", virtVal)
+        for (i in 0..30) sp.putFloat("eq_${slot}_$i", eq31[i])
+        for (w in 0..3) sp.putFloat("dlms_${slot}_$w", dlms[w])
+        sp.apply()
+    }
+
+    fun loadUserPreset(ctx: Context, slot: Int): Boolean {
+        val sp = ctx.getSharedPreferences("olivia_presets", Context.MODE_PRIVATE)
+        if (!sp.getBoolean("has_$slot", false)) return false
+        preGainDb = sp.getFloat("pre_$slot", 0f)
+        setBass(sp.getFloat("bass_$slot", 0f).toInt().toShort())
+        setVirt(sp.getFloat("virt_$slot", 0f).toInt().toShort())
+        for (i in 0..30) eq31[i] = sp.getFloat("eq_${slot}_$i", 0f)
+        for (w in 0..3) dlms[w] = sp.getFloat("dlms_${slot}_$w", 0f)
+        applyAllBands()
+        return true
     }
 
     fun setPreGain(db: Float) { preGainDb = db; applyAllBands() }
