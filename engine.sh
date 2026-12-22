@@ -73,14 +73,32 @@ object OliviaDspManager {
         } catch (_: Exception) {}
     }
 
+    // Soft-Knee Saturation & Auto-Headroom agar suara halus, detail & tidak pecah hingga +15dB
+    private fun softLimitDb(db: Float): Float {
+        return if (db <= 6f) db else 6f + 6f * tanh((db - 6f) / 12f)
+    }
+
     private fun applyAllBands() {
         try {
-            val mGain = (preGainDb * 0.25f + masterGainDb).coerceIn(-30f, 12f)
+            var maxBoost = 0f
+            for (i in 0..30) if (eq31[i] > maxBoost) maxBoost = eq31[i]
+            for (w in 0..3) if (!dlmsMute[w] && dlms[w] > maxBoost) maxBoost = dlms[w]
+            if (masterGainDb > 0f) maxBoost += masterGainDb * 0.65f
+            if (preGainDb > 0f) maxBoost += preGainDb * 0.35f
+
+            // Auto-Headroom: kompensasi otomatis mencegah distorsi digital saat boost tinggi
+            val autoHeadroom = if (maxBoost > 3f) -((maxBoost - 3f) * 0.55f).coerceIn(0f, 10f) else 0f
+            val baseGain = (preGainDb * 0.35f + masterGainDb * 0.85f).coerceIn(-60f, 15f)
+
             for (i in 0..30) {
                 val wayIdx = when { i <= 6 -> 0; i <= 11 -> 1; i <= 21 -> 2; else -> 3 }
-                val wayDb = if (dlmsMute[wayIdx]) -30f else dlms[wayIdx].coerceIn(-30f, 12f)
-                val preDb = eq31[i].coerceIn(-15f, 12f)
-                val postDb = (mGain + wayDb * 0.5f).coerceIn(-35f, 12f)
+                val wayDb = if (dlmsMute[wayIdx]) -45f else dlms[wayIdx].coerceIn(-60f, 15f)
+                val preDb = softLimitDb(eq31[i].coerceIn(-15f, 15f))
+                // Harmonic Air Clarity: menjaga detail vokal & treble tetap bening saat sub naik
+                val airDetail = if (i in 22..29 && dlms[0] > 3f) (dlms[0] * 0.14f).coerceIn(0f, 2.2f) else 0f
+                val rawPost = baseGain + wayDb * 0.65f + autoHeadroom + airDetail
+                val postDb = softLimitDb(rawPost).coerceIn(-60f, 12f)
+
                 dp?.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], preDb))
                 dp?.setPostEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], postDb))
             }
@@ -91,8 +109,8 @@ object OliviaDspManager {
     fun setMasterGain(db: Float) { masterGainDb = db; applyAllBands() }
     fun setBand(i: Int, db: Float) { eq31[i] = db; applyAllBands() }
     fun setWay(w: Int, db: Float) { if (!dlmsMute[w]) dlms[w] = db; applyAllBands() }
-    fun setBass(v: Short) { bassVal = v.toFloat(); try { if (bass?.strengthSupported == true) bass?.setStrength(v) } catch (_: Exception) {} }
-    fun setVirt(v: Short) { virtVal = v.toFloat(); try { if (virt?.strengthSupported == true) virt?.setStrength(v) } catch (_: Exception) {} }
+    fun setBass(v: Short) { bassVal = v.toFloat(); try { if (bass?.strengthSupported == true) bass?.setStrength((v * 0.75f).toInt().toShort()) } catch (_: Exception) {} }
+    fun setVirt(v: Short) { virtVal = v.toFloat(); try { if (virt?.strengthSupported == true) virt?.setStrength((v * 0.85f).toInt().toShort()) } catch (_: Exception) {} }
     fun setBypass(b: Boolean) { bypassed = b; try { dp?.enabled = !b; bass?.enabled = !b; virt?.enabled = !b } catch (_: Exception) {} }
     fun release() {
         try { vis?.release() } catch (_: Exception) {}; try { dp?.release() } catch (_: Exception) {}
@@ -111,6 +129,7 @@ import android.media.*
 import android.media.audiofx.*
 import android.os.*
 import androidx.core.content.ContextCompat
+import kotlin.math.tanh
 
 class AudioEngineService : Service() {
     companion object {
@@ -185,7 +204,10 @@ class AudioEngineService : Service() {
                 while (micActive) {
                     val r = rec.read(buf, 0, buf.size)
                     if (r > 0) {
-                        for (i in 0 until r) buf[i] = (buf[i] * micGain).toInt().coerceIn(-32768, 32767).toShort()
+                        for (i in 0 until r) {
+                            val normSample = (buf[i] / 32768.0) * micGain
+                            buf[i] = (tanh(normSample) * 31000.0).toInt().toShort()
+                        }
                         ply.write(buf, 0, r)
                     }
                 }
