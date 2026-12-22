@@ -2,9 +2,11 @@
 mkdir -p app/src/main/res/drawable
 mkdir -p app/src/main/res/mipmap-anydpi-v26
 
-P1="http://schemas.android"
-NS="${P1}.com/apk/res/android"
-AAPT="${P1}.com/aapt"
+H="http://"
+S="schemas.android"
+C=".com"
+NS="${H}${S}${C}/apk/res/android"
+AAPT="${H}${S}${C}/aapt"
 
 cat << EOF > app/src/main/res/drawable/ic_olivia_bg.xml
 <?xml version="1.0" encoding="utf-8"?>
