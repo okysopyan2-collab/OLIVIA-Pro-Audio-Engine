@@ -73,20 +73,24 @@ object OliviaDspManager {
     }
 
     private fun applyTotalGain() {
-        val total = (preGainDb + masterGainDb).coerceIn(-60f, 20f)
+        val safeGain = (preGainDb * 0.3f + masterGainDb).coerceIn(-30f, 12f)
         try {
-            dp?.setInputGainAllChannelsTo(total)
-            for (i in 0..30) dp?.setPostEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], masterGainDb.coerceIn(-45f, 15f)))
+            for (i in 0..30) dp?.setPostEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], safeGain))
         } catch (_: Exception) {}
     }
 
     fun setPreGain(db: Float) { preGainDb = db; applyTotalGain() }
     fun setMasterGain(db: Float) { masterGainDb = db; applyTotalGain() }
-    fun setBand(i: Int, db: Float) { eq31[i] = db; try { dp?.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], db)) } catch (_: Exception) {} }
+    fun setBand(i: Int, db: Float) {
+        eq31[i] = db
+        val safeDb = db.coerceIn(-15f, 12f)
+        try { dp?.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, freqs[i], safeDb)) } catch (_: Exception) {}
+    }
     fun setWay(w: Int, db: Float) {
         if (!dlmsMute[w]) dlms[w] = db
+        val safeDb = db.coerceIn(-45f, 12f)
         val cuts = floatArrayOf(80f, 250f, 2500f, 20000f)
-        try { for (ch in 0..1) dp?.setMbcBandByChannelIndex(ch, w, DynamicsProcessing.MbcBand(true, cuts[w], -18f, 3f, 10f, 80f, -12f, 1f, -60f, 0f, db)) } catch (_: Exception) {}
+        try { for (ch in 0..1) dp?.setMbcBandByChannelIndex(ch, w, DynamicsProcessing.MbcBand(true, cuts[w], -18f, 3f, 10f, 80f, -12f, 1f, -60f, 0f, safeDb)) } catch (_: Exception) {}
     }
     fun setBass(v: Short) { bassVal = v.toFloat(); try { if (bass?.strengthSupported == true) bass?.setStrength(v) } catch (_: Exception) {} }
     fun setVirt(v: Short) { virtVal = v.toFloat(); try { if (virt?.strengthSupported == true) virt?.setStrength(v) } catch (_: Exception) {} }
