@@ -97,12 +97,12 @@ fun OliviaApp() {
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { MiniHorizontalVu(pL, "L"); MiniHorizontalVu(pR, "R") }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        LedPushButton(if (ledVuOn) "LED VU: ON" else "LED VU: OFF", ledVuOn, Color(0xFF00E676)) { ledVuOn = !ledVuOn }
                         RoundRackButton("BYPASS", OliviaDspManager.bypassed, Color(0xFFFF1744)) {
                             OliviaDspManager.setBypass(!OliviaDspManager.bypassed)
                             try { ctx.startService(Intent(ctx, AudioEngineService::class.java)) } catch (_: Exception) {}
                         }
-                        RoundRackButton("LED VU", ledVuOn, Color(0xFF00E676)) { ledVuOn = !ledVuOn }
                         RoundRackButton("SAVE", saved, Color(0xFF00E5FF)) { saved = !saved }
                     }
                 }
