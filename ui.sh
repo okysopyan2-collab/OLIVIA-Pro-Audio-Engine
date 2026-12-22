@@ -176,7 +176,7 @@ fun KaraokeFullTab(pL: Float) {
         }
         MetallicModuleBox("OUTPUTS", Modifier.weight(0.75f).fillMaxHeight()) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                VerticalFader3D("MIC VOL", micVol, -60f..12f) { micVol = it }; VerticalFader3D("MUSIC BGM", bgmVol, -60f..12f) { bgmVol = it }; VuBar(pL, "PEAK")
+                VerticalFader3D("MIC VOL", micVol, -60f..15f) { micVol = it }; VerticalFader3D("MUSIC BGM", bgmVol, -60f..15f) { bgmVol = it }; VuBar(pL, "PEAK")
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxHeight()) {
                     Box(Modifier.size(58.dp).shadow(10.dp, CircleShape).background(Brush.radialGradient(if (on) listOf(Color(0xFFB9F6CA), Color(0xFF00E676), Color(0xFF006428)) else listOf(Color(0xFF4B5563), Color(0xFF1F2937))), CircleShape).border(2.dp, if (on) Color.White else Color(0xFF9CA3AF), CircleShape).clickable { on = !on; AudioEngineService.micActive = on; try { ctx.startService(Intent(ctx, AudioEngineService::class.java)) } catch (_: Exception) {} }, contentAlignment = Alignment.Center) { Text(if (on) "MIC LIVE\nON" else "MIC\nOFF", color = if (on) Color.Black else Color.White, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 10.sp) }
                     Canvas(Modifier.size(22.dp)) { drawArc(Color(0xFFCBD5E1), 180f, 180f, false, style = Stroke(2.dp.toPx())); drawRoundRect(Color(0xFFE2E8F0), Offset(2f, size.height / 2f), androidx.compose.ui.geometry.Size(4.dp.toPx(), 7.dp.toPx())); drawRoundRect(Color(0xFFE2E8F0), Offset(size.width - 6.dp.toPx(), size.height / 2f), androidx.compose.ui.geometry.Size(4.dp.toPx(), 7.dp.toPx())) }
@@ -189,25 +189,53 @@ fun KaraokeFullTab(pL: Float) {
 
 @Composable
 fun PresetFullTab() {
+    val ctx = LocalContext.current
+    var statusMsg by remember { mutableStateOf("READY • SELECT FACTORY OR USER MEMORY SLOT") }
     val list = listOf(
         "01: STUDIO FLAT" to FloatArray(31) { 0f },
         "02: DEEP SUB BASS" to FloatArray(31) { if (it < 6) 8f else 0f },
         "03: LIVE KARAOKE" to FloatArray(31) { if (it in 12..22) 4f else 1f },
         "04: CAR 4-WAY" to FloatArray(31) { if (it < 5) 7f else if (it > 24) 5f else -1f }
     )
-    MetallicModuleBox("FACTORY & USER PRESETS", Modifier.fillMaxSize()) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            list.forEach { (n, c) ->
-                Button(
-                    onClick = {
-                        for (i in 0..30) {
-                            OliviaDspManager.eq31[i] = c[i]
-                            OliviaDspManager.setBand(i, c[i])
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Box(Modifier.fillMaxWidth().background(Color(0xFF061318), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF00838F), RoundedCornerShape(4.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
+            Text(statusMsg, color = Color(0xFF00E5FF), fontSize = 8.sp, fontWeight = FontWeight.Bold)
+        }
+        Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            MetallicModuleBox("FACTORY PRESETS", Modifier.weight(1f).fillMaxHeight()) {
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+                    list.forEach { (n, c) ->
+                        Button(
+                            onClick = {
+                                for (i in 0..30) OliviaDspManager.eq31[i] = c[i]
+                                OliviaDspManager.setBand(0, c[0])
+                                statusMsg = "LOADED FACTORY: $n"
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF283038)),
+                            shape = RoundedCornerShape(4.dp),
+                            modifier = Modifier.fillMaxWidth().height(34.dp)
+                        ) { Text(n, color = Color(0xFF00E5FF), fontSize = 8.5.sp, fontWeight = FontWeight.Bold) }
+                    }
+                }
+            }
+            MetallicModuleBox("USER CUSTOM PRESETS (PERMANENT MEMORY)", Modifier.weight(1.15f).fillMaxHeight()) {
+                Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+                    for (slot in 1..4) {
+                        Row(Modifier.fillMaxWidth().background(Color(0xFF14181E), RoundedCornerShape(4.dp)).border(1.dp, Color(0xFF475569), RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("USER SLOT 0$slot", color = Color.White, fontSize = 8.5.sp, fontWeight = FontWeight.ExtraBold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                LedPushButton("SAVE", false, Color(0xFF00E676)) {
+                                    OliviaDspManager.saveUserPreset(ctx, slot)
+                                    statusMsg = "SAVED ALL SETTINGS TO USER SLOT 0$slot"
+                                }
+                                LedPushButton("LOAD", true, Color(0xFF00E5FF)) {
+                                    val ok = OliviaDspManager.loadUserPreset(ctx, slot)
+                                    statusMsg = if (ok) "LOADED USER SLOT 0$slot" else "USER SLOT 0$slot IS EMPTY"
+                                }
+                            }
                         }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2B323B)),
-                    modifier = Modifier.fillMaxWidth().height(36.dp)
-                ) { Text(n, color = Color(0xFF00E5FF), fontWeight = FontWeight.Bold) }
+                    }
+                }
             }
         }
     }
